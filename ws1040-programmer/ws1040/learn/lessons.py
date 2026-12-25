@@ -93,6 +93,16 @@ def see(lesson: str, label: str) -> str:
     return f"<a href='lesson:{lesson}'>{label}</a>"
 
 
+def web(url: str, label: str) -> str:
+    """Return a link to an official web page (opens in the browser).
+
+    Args:
+        url: An https address on an official site.
+        label: Link text.
+    """
+    return f"<a href='{url}'>{label}</a>"
+
+
 def k(name: str) -> str:
     """Return a key name styled like a key cap.
 
@@ -188,7 +198,7 @@ scanner and the steps in this app. Read it in order, or jump around with the lis
     "<b>Reference</b>: a key card and a glossary.",
 )}
 {tip("Press <b>Mark as done</b> after each lesson; a check mark shows in the list, and the app remembers.")}
-{note("A scanner only listens. It never transmits, so you can't interfere with anyone by pressing buttons.")}
+{note("A scanner only listens. It never transmits, so you can't interfere with anyone by pressing buttons. Florida limits scanners in cars: see " + see("laws", "Laws and references") + ".")}
 """),
     Lesson("what", START, "What a scanner does", f"""
 <p>Police, fire, EMS, airports, schools and businesses talk by radio. Each conversation happens on a
@@ -277,6 +287,7 @@ program a <b>system</b> (its frequencies and type) and then the talkgroups you w
 </table>
 <p><b>Encryption</b> scrambles the voice on purpose. RadioReference marks encrypted talkgroups with an E in the
 mode column (for example "DE" or "T Enc").</p>
+<p>Listening to unencrypted radio is legal; trying to break encryption is not. See {see("laws", "Laws and references")}.</p>
 {note("In St. Lucie County, the Sheriff, Port St. Lucie and Fort Pierce police, and county fire and EMS dispatch use the Treasure Coast Regional system, which is P25 Phase II and encrypted. The WS1040 can't hear it. " + see("stlucie", "Importing the St. Lucie County files") + " lists what you can hear.")}
 """),
     Lesson("lists", BASICS, "Scan lists, priority and lockouts", f"""
@@ -504,6 +515,43 @@ the Car-Comm LTR system. Their README explains the rest.</p>
         "Turn it off and on to see the new welcome text.",
         "Load folder 01 on the scanner (" + see("vs_hw", "how") + "). The old welcome text is back.",
     )),
+    Lesson("laws", REFERENCE, "Laws and references", f"""
+<p><b>This is not legal advice.</b> It is a plain summary of the official texts linked below, read in December
+2026. Laws change; read the current text, and ask a lawyer if it matters.</p>
+<h3>Florida: scanners in cars (section 843.16)</h3>
+<p>In Florida it is a first-degree misdemeanor to install or carry, in a <b>motor vehicle or a business</b>, a radio
+receiver tuned to frequencies assigned to police, law enforcement, fire rescue or state agencies, unless you are
+exempt. Listening at home is not what this section covers.</p>
+<p>The exemptions in the text include:</p>
+{bullets(
+    "Holders of a valid FCC <b>amateur radio</b> operator or station license.",
+    "News publications, and certified alarm contractors running central monitoring.",
+    "Sworn officers and emergency service employees commuting in their own vehicles.",
+    "Employees of a government agency that holds an FCC station license (or has an access agreement).",
+    "Emergency vehicles and approved crime watch vehicles.",
+)}
+{note("A <b>GMRS</b> license is not an amateur radio license, and the text names only amateur licenses for individuals. So by the text, a GMRS license does not exempt you. An amateur (ham) license would.")}
+<p>Official text: {web("https://www.flsenate.gov/Laws/Statutes/2026/0843.16", "Florida Statutes 843.16 (2026), Florida Senate")}</p>
+<h3>Federal: what you may listen to (18 U.S.C. 2511)</h3>
+<p>The federal wiretap law (ECPA) says it is not unlawful to listen to radio that is readily accessible to the
+general public, naming police, fire and other public safety systems, amateur, citizens band and <b>general mobile
+radio service (GMRS)</b>, and marine and aircraft radio. Encrypted or scrambled radio is <b>not</b> "readily
+accessible" under the law's definitions (section 2510), and cell phone calls are protected; the WS1040 can't play
+either anyway.</p>
+<p>Official text: {web("https://www.govinfo.gov/content/pkg/USCODE-2021-title18/html/USCODE-2021-title18-partI-chap119-sec2511.htm", "18 U.S.C. 2511, govinfo")}
+and the definitions in {web("https://www.govinfo.gov/content/pkg/USCODE-2011-title18/html/USCODE-2011-title18-partI-chap119.htm", "chapter 119 (section 2510), govinfo")}.</p>
+<h3>Federal: sharing what you hear (47 U.S.C. 605)</h3>
+<p>Listening is one thing; <b>passing on or using</b> what you hear is another. This section bars divulging or
+publishing radio communications not meant for you, or using them for anyone's benefit, except for broadcasts meant
+for the general public, distress calls, and amateur and citizens band radio.</p>
+<p>Official text: {web("https://www.govinfo.gov/content/pkg/USCODE-2023-title47/html/USCODE-2023-title47-chap5-subchapVI-sec605.htm", "47 U.S.C. 605, govinfo")}</p>
+<h3>Federal: why scanners skip cell phone bands</h3>
+<p>Scanners sold in the US must not be able to tune the cellular phone bands, or be easily changed to (47 U.S.C.
+302a(d) and FCC rule 47 CFR 15.121). The WS1040 follows this, and this app refuses those frequencies too.</p>
+<p>Official text: {web("https://www.govinfo.gov/link/uscode/47/302a", "47 U.S.C. 302a, govinfo")} and
+{web("https://www.govinfo.gov/content/pkg/CFR-2009-title47-vol1/pdf/CFR-2009-title47-vol1-sec15-121.pdf", "47 CFR 15.121 (2009 edition), govinfo")}
+(check the current eCFR for later changes).</p>
+"""),
     Lesson("keycard", REFERENCE, "Key quick reference", keycard_html()),
     Lesson("glossary", REFERENCE, "Glossary", glossary_html()),
 )

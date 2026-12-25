@@ -7,6 +7,19 @@ from ws1040.learn import hardware as hw
 from ws1040.learn import lessons as L
 
 
+OFFICIAL = {"www.flsenate.gov", "www.govinfo.gov"}
+
+
+def test_laws_lesson() -> None:
+    laws = L.lesson("laws")
+    assert laws is not None
+    text = laws.html
+    for needle in ("843.16", "2511", "605", "15.121", "not legal advice", "GMRS", "amateur"):
+        assert needle.lower() in text.lower(), needle
+    linked = {h for x in L.LESSONS for h in L.links(x.html)}
+    assert "lesson:laws" in linked
+
+
 def test_lesson_keys_unique_and_titled() -> None:
     keys = [x.key for x in L.LESSONS]
     assert len(keys) == len(set(keys))
@@ -17,8 +30,11 @@ def test_every_link_resolves() -> None:
     for lesson in L.LESSONS:
         for href in L.links(lesson.html):
             scheme, target = href.split(":", 1)
-            assert scheme in ("app", "lesson"), href
-            if scheme == "app":
+            assert scheme in ("app", "lesson", "https"), href
+            if scheme == "https":
+                host = target.removeprefix("//").split("/")[0]
+                assert host in OFFICIAL, href
+            elif scheme == "app":
                 assert target in L.PAGES, (lesson.key, href)
             else:
                 assert L.lesson(target) is not None, (lesson.key, href)

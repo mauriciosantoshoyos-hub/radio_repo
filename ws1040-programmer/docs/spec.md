@@ -166,12 +166,13 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 ### 5.17 Learn (built-in guide)
 
 - A **Learn** page, Help → "Learn: guide and tutorials" (F1), "Tour of the scanner's buttons" and "Key quick reference".
-- 41 Lessons in 7 groups: Start here, Radio basics, Your WS1040 (hardware), On the scanner step by step, Using this app, Practice (6 exercises), Reference (key card, glossary). Plain words, written for someone new to radio.
+- 42 Lessons in 7 groups: Start here, Radio basics, Your WS1040 (hardware), On the scanner step by step, Using this app, Practice (6 exercises), Reference (laws and references, key card, glossary). Plain words, written for someone new to radio.
 - Lessons link to app pages (`app:<page>`) and to each other (`lesson:<key>`). Web links open in the browser.
 - **Hardware drawing:** a simplified front view of the WS1040 drawn from a data table (`ws1040/learn/hardware.py`). Clicking a knob, key or jack explains it, with its FUNC job. Positions are approximate and say so; names and functions come from the WS1040 manual. Where the manual is silent (the backlight key's printed label, how to turn off) the text says so.
 - **Progress:** Mark as done puts a check by the lesson; remembered in `learn_done`. The last lesson open is remembered in `learn_current`.
 - **Save as HTML** saves the open lesson (the key card prints well) with a timestamp-first name.
 - Lesson text follows the Light/Dark theme and the A−/A+ text size.
+- **Laws and references:** plain summaries, with official links (Florida Senate, govinfo.gov), of Florida Statutes 843.16 (scanners in vehicles and businesses; exemptions; a GMRS license is not an amateur license, so by the text it does not exempt), 18 U.S.C. 2511 and 2510 (what may be listened to; encrypted is not "readily accessible"), 47 U.S.C. 605 (sharing or using what you hear) and 47 U.S.C. 302a / 47 CFR 15.121 (cellular blocking). Marked "not legal advice". Linked from Welcome and Digital radio.
 - Facts kept to the WS1040's real abilities: P25 Phase I yes; P25 Phase II, DMR, NXDN and encryption no.
 
 ## 6. Settings and saved files
@@ -203,7 +204,7 @@ Timestamps are local time, `YYYY-MM-DDTHHMMSS`; a clash in the same second adds 
 - **Objects:** new Channel bytes and slot, deleted slot reused and zeroed, Motorola 10-slot chain from the top, EDACS 4-slot chain, LCN straddling two slots, Talkgroup record and System delete, Duplicate zeroes hits, type change across families both ways, Searches and Sweepers, Scan List bits, Talkgroup ID formats round trip, Wildcard, squelch codes, Checks, Hit Counts left out of verify, Channel and Talkgroup CSV.
 - **Start script:** run by hand with stand-ins for `guix` and the app: inside a checkout (pull, build, start with an argument) and from elsewhere (fresh clone, build, start). Not yet run with real Guix.
 - **Transfers:** Read, silent scanner, Safe Write backs up then verifies, never writes without a Backup, reports a mismatch, refuses a bad Checksum, Remote Control status/screen/keys, V-Scanner list/store/read/erase without touching main memory.
-- **Learn:** lesson keys unique; every link goes to a real page or lesson; pages match the navigation; required topics present; at least 5 exercises; every drawn key is a real remote key; parts inside the drawing and not overlapping; clicking a part's center finds it; the key card lists every part; progress round trip; window test opens a lesson, follows a link, marks done.
+- **Learn:** laws lesson names each law and links only official sites; lesson keys unique; every link goes to a real page or lesson; pages match the navigation; required topics present; at least 5 exercises; every drawn key is a real remote key; parts inside the drawing and not overlapping; clicking a part's center finds it; the key card lists every part; progress round trip; window test opens a lesson, follows a link, marks done.
 - **History and logs:** undo/redo/dirty, cleanup plan by age, count and folder size, JSON line format.
 
 ## 9. Milestones

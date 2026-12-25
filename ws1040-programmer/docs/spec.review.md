@@ -15,3 +15,7 @@
 
 - Added 5.17 Learn and the first-run offer in 5.16, at M's ask (voice call): a beginner tutorial with a hardware guide, step-by-step tasks, practice and a key card.
 - Decided: Learn is a page (not a separate window); the first-run offer is a dismissible card, not a pop-up.
+
+## 2026-12-25: v1.2, laws and references
+
+- Added the Laws and references lesson at M's ask (voice call). Official sources only; GMRS answered from the statute's text (amateur licenses only).
