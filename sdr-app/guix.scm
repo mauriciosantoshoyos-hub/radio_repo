@@ -34,7 +34,7 @@
       #:configure-flags #~(list "-DAERIAL_WERROR=OFF")))
     (native-inputs (list pkg-config))
     (inputs (list glfw nlohmann-json pulseaudio rtl-sdr))
-    (home-page "https://github.com/mauriciosantoshoyos-hub/packet_wrangler")
+    (home-page "https://github.com/mauriciosantoshoyos-hub/radio_repo")
     (synopsis "Receiver for RTL-SDR dongles with spectrum, waterfall and RDS")
     (description
      "Aerial is a desktop receiver for RTL-SDR USB dongles.  It shows a live
