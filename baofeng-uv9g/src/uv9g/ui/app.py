@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 import tkinter as tk
+import webbrowser
 import zipfile
 from dataclasses import replace
 from datetime import datetime
@@ -25,7 +26,7 @@ from tkinter import filedialog, ttk
 from typing import Callable, Optional, Sequence, Union
 
 from .. import document as docs
-from .. import edits
+from .. import edits, rules, tutorial
 from ..bandplan import template_channels
 from ..channel import Channel
 from ..csvio import export_csv, import_csv
@@ -44,6 +45,7 @@ from ..validate import check_all
 from . import dialogs, fields
 from .backups_tab import BackupActions, BackupsTab
 from .channels import Actions, ChannelsTab
+from .lesson_view import LessonView
 from .settings_tab import SettingsTab
 from .theme import apply_theme, palette
 
@@ -111,6 +113,8 @@ class App:
         self.refresh_backups()
         root.protocol("WM_DELETE_WINDOW", self.quit)
         root.after(500, self._watch_halt)
+        if not self.prefs.tutorial_offered:
+            root.after(700, self._offer_tutorial)
 
     # ----- layout ---------------------------------------------------------
 
@@ -157,9 +161,15 @@ class App:
             open=self.open_backup, restore=self.restore_backup,
             open_folder=lambda: _open_folder(self.paths.backups), refresh=self.refresh_backups),
             str(self.paths.backups))
+        self.learn = LessonView(self.tabs, tutorial.LESSONS, tutorial.SECTIONS, self.run_lesson_action,
+                                self.open_url, pal)
+        self.rules = LessonView(self.tabs, rules.PAGES, ("GMRS Rules",), self.run_lesson_action,
+                                self.open_url, pal)
         self.tabs.add(self.channels, text="Channels")
         self.tabs.add(self.settings, text="Settings")
         self.tabs.add(self.backups, text="Backups")
+        self.tabs.add(self.learn, text="Learn")
+        self.tabs.add(self.rules, text="GMRS Rules")
         status = ttk.Frame(root, style="Bar.TFrame", padding=(16, 5))
         status.grid(row=3, column=0, sticky="ew")
         ttk.Label(status, textvariable=self.status_text, style="Bar.TLabel").pack(side="left")
@@ -232,6 +242,8 @@ class App:
         view.add_command(label="Show all checks…", command=self.show_checks)
         bar.add_cascade(label="View", menu=view)
         help_menu = tk.Menu(bar, tearoff=False)
+        help_menu.add_command(label="Tutorial", accelerator="F1", command=self.open_tutorial)
+        help_menu.add_command(label="GMRS rules", command=lambda: self._show_tab(self.rules))
         help_menu.add_command(label="How to connect the radio", command=self._show_steps)
         help_menu.add_command(label="Open the log folder", command=lambda: _open_folder(self.paths.state))
         help_menu.add_command(label="Save diagnostics…", command=self.save_diagnostics)
@@ -270,6 +282,7 @@ class App:
         bind("<Control-equal>", lambda: self.font_step(1))
         bind("<Control-minus>", lambda: self.font_step(-1))
         bind("<Control-0>", lambda: self.font_step(0))
+        bind("<F1>", self.open_tutorial)
 
     # ----- drawing --------------------------------------------------------
 
@@ -922,6 +935,8 @@ class App:
         self.channels.recolor(pal)
         self.settings.recolor(pal.surface, pal.text, pal.select)
         self._recolor_menus(self.menubar, pal.surface, pal.text, pal.select)
+        self.learn.recolor(pal)
+        self.rules.recolor(pal)
         self._update_theme_button()
 
     def _recolor_menus(self, menu: tk.Menu, bg: str, fg: str, active: str) -> None:
@@ -946,6 +961,58 @@ class App:
 
     def _show_steps(self) -> None:
         dialogs.connect_steps(self.root, "Read")
+
+    # ----- learning ---------------------------------------------------------
+
+    def _offer_tutorial(self) -> None:
+        self.prefs = replace(self.prefs, tutorial_offered=True)
+        self._save_prefs()
+        if dialogs.ask(self.root, "New to radios?",
+                       "The Learn tab has a short step-by-step tutorial: radio words, the UV-9G's "
+                       "buttons, GMRS and its rules, and how to use this app. You can open it any "
+                       "time from Help ▸ Tutorial (F1).", "Open the tutorial", "Not now"):
+            self.open_tutorial()
+
+    def open_tutorial(self) -> None:
+        """Show the Learn tab."""
+        self._show_tab(self.learn)
+
+    def run_lesson_action(self, action: str) -> None:
+        """Do what a lesson's button asks.
+
+        Args:
+            action: One of `uv9g.tutorial.ACTIONS`.
+        """
+        if action == "channels":
+            self._show_tab(self.channels)
+        elif action == "settings":
+            self._show_tab(self.settings)
+        elif action == "backups":
+            self._show_tab(self.backups)
+        elif action == "rules":
+            self._show_tab(self.rules)
+        elif action == "template":
+            self._show_tab(self.channels)
+            self.add_template(1)
+        elif action == "demo":
+            self.port_choice.set(DEMO_LABEL)
+            self._port_picked()
+            self.status("The Demo radio is chosen. Try Read from radio.")
+        elif action == "read":
+            self.read_from_radio()
+
+    def open_url(self, url: str) -> None:
+        """Open a web page in the browser.
+
+        Args:
+            url: The address.
+        """
+        if webbrowser.open(url):
+            self.status(f"Opened {url} in your browser.")
+        else:
+            self.root.clipboard_clear()
+            self.root.clipboard_append(url)
+            self.status(f"No browser found; copied {url} to the clipboard.")
 
     # ----- logs and help ---------------------------------------------------
 

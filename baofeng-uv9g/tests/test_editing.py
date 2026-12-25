@@ -108,7 +108,7 @@ def test_checks(sample: Image) -> None:
     image = docs.set_slots(blank_image(), [(0, ham)])
     assert isinstance(image, Image)
     notes = check_all(decode_channels(image.memory), image.memory)
-    assert [i.severity for i in notes] == [Severity.NOTE]
+    assert [i.severity for i in notes] == [Severity.WARNING]
 
 
 def test_merge_takes_only_owned_bits(sample: Image) -> None:

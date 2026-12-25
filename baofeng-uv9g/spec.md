@@ -1,4 +1,4 @@
-# UV-9G Programmer: Spec v1.1
+# UV-9G Programmer: Spec v1.2
 
 ## 1. Goal
 
@@ -37,9 +37,12 @@ One program, `uv9g-programmer` (Python package `uv9g`). Functional core, thin sh
 | `csvio` | core | CHIRP-style CSV import/export |
 | `validate` | core | Checks |
 | `bandplan` | core | GMRS/NOAA frequencies, Channel Templates |
+| `tutorial` | core | Lessons and Glossary for the Learn tab (plain data) |
+| `rules` | core | GMRS Rules pages, each rule with its source, and the law links |
+| `hardware` | core | the radio's parts, keys, display icons and menu, from the UV-9G manual |
 | `storage` | core + marked shell functions | XDG paths, timestamped names, Preferences, Backups |
 | `logs` | core + shell handler | logging skill: JSON lines, rotation, caps, halt |
-| `ui/*` | shell | Tk window: `app`, `channels`, `settings_tab`, `backups_tab`, `dialogs`, `theme`; pure conversions in `ui/fields` |
+| `ui/*` | shell | Tk window: `app`, `channels`, `settings_tab`, `backups_tab`, `lesson_view` (Learn and GMRS Rules tabs, Radio Diagram), `dialogs`, `theme`; pure conversions in `ui/fields` |
 | `__main__` | shell | start-up, logging, Preferences, Tk root |
 
 Radio jobs run on a worker thread. The worker gets a `Job` (port, progress callback, cancel check, sleep) and posts results to a queue that the Tk loop polls every 40 ms. Nothing else is shared between threads.
@@ -107,7 +110,7 @@ Never block a Write. Shown in the table's Checks column, the editor, and View �
 
 - Error: unreadable slot.
 - Warning: RX or TX outside the radio's own Band Limits; GMRS 8–14 not narrow and Low; non-standard CTCSS tone.
-- Note: transmits outside GMRS (a license note).
+- Warning: transmits outside GMRS; a GMRS license doesn't allow it (47 CFR 95.1761, 95.1763).
 
 ### 5.9 Settings
 
@@ -155,7 +158,28 @@ Every Read and every Write saves a Backup in `$XDG_DATA_HOME/uv9g-programmer/bac
 5. **Build failed:** start from the sources with `guix shell python python:tk` instead, so the app still opens.
 6. **No Guix on PATH, or the clone fails:** a one-line error and exit status 1.
 
-### 5.17 First launch, missing pieces
+### 5.17 Learn tab
+
+A step-by-step tutorial for someone new to radio, opened from the Learn tab, Help ▸ Tutorial or F1.
+
+- **First launch:** a dialog offers to open it ("Open the tutorial" / "Not now"); shown once (`tutorial_offered`).
+- **Layout:** Lessons listed by section on the left; the page on the right; Back, "n of N", Next at the bottom.
+- **Sections and Lessons:** Start here (Welcome); Your UV-9G (The radio at a glance, Keys and knobs, The display, Everyday use, Changing a setting by hand, Charging and care); Radio basics (Frequencies and channels, Simplex and repeaters, Tones, Power and bandwidth); GMRS (GMRS and your license, The GMRS channels, Finding and adding a repeater, NOAA weather radio); Using this app (Read, Edit a channel, Add the GMRS and weather channels, Write, Backups); Look it up (Glossary).
+- **Radio Diagram:** a drawing of the top, front, left and right sides with the manual's parts 1–19 numbered; clicking a part highlights it and says what it does. Drawn positions are a guide; the manual doesn't say which side the accessory jack is on (drawn on the right).
+- **Tables:** keys (press and hold), display icons and the radio's menu 0–41, all from the UV-9G manual.
+- **Try buttons** jump to the matching place: Channels, Settings, Backups, GMRS Rules, the Channel Template, the Demo Radio, Read.
+- Text follows the A−/A/A+ size and the theme.
+
+### 5.18 GMRS Rules tab
+
+A plain summary of the law for using the UV-9G under a GMRS license. Every rule names its source. Opens with "This is not legal advice… the official text wins" and the date it was checked (2026-12-25).
+
+- **Pages:** Read this first; Your license (47 U.S.C. 301; 95.1705: 18+, ten-year term, immediate family, emergency use, sharing; 95.1743 minors); Saying your call sign (95.1751); Channels, power and bandwidth (95.1763, 95.1767, 95.1773); What you may do (95.1731); What you may not do (95.1733, 18 U.S.C. 1464, 47 U.S.C. 333); Using repeaters; Your radio's FCC approval (95.1761 and what was found for the UV-9G); State law (Florida: 316.304 headsets, 843.16 receivers on police/fire frequencies in vehicles with who is exempt, 316.305 texting); The law and official pages (links).
+- **UV-9G approval finding:** a retailer lists FCC ID 2AJGM-P52UV (Part 95E); the FCC grant for that ID names model P52UV, not UV-9G. The page says so and tells the user to check the label under the battery.
+- **843.16:** amateur license holders are exempt by name; a general proviso covers "any radio station licensed by the Federal Communications System"; GMRS isn't named, and the page says that plainly.
+- **Links** open in the browser (`webbrowser`); with no browser the address is copied to the clipboard.
+
+### 5.19 First launch, missing pieces
 
 - No Preferences file → defaults (Dark, 11 pt, verify on, cable steps on).
 - Broken Preferences → kept as `<timestamp>-prefs.json.bak`, defaults used, logged.
@@ -166,7 +190,7 @@ Every Read and every Write saves a Backup in `$XDG_DATA_HOME/uv9g-programmer/bac
 
 | File | Location | Format |
 |---|---|---|
-| Preferences | `$XDG_CONFIG_HOME/uv9g-programmer/prefs.json` | JSON: `theme` (light/dark), `font_pt` (7–28), `port` (device path or `demo`), `verify_after_write`, `show_connect_steps`, `show_empty`, `last_dir`, `geometry` |
+| Preferences | `$XDG_CONFIG_HOME/uv9g-programmer/prefs.json` | JSON: `theme` (light/dark), `font_pt` (7–28), `port` (device path or `demo`), `verify_after_write`, `show_connect_steps`, `show_empty`, `last_dir`, `geometry`, `tutorial_offered` |
 | Backups | `$XDG_DATA_HOME/uv9g-programmer/backups/<timestamp>-uv9g-read.img`, `…-uv9g-before-write.img` | Image File |
 | Log | `$XDG_STATE_HOME/uv9g-programmer/uv9g-programmer.log` | JSON lines |
 | Rotated logs | same folder, `<timestamp>-uv9g-programmer.log` | JSON lines |
@@ -204,7 +228,7 @@ Halt: if cleanup can't get the folder under its cap, a red bar says "Logs are fu
 
 ## 8. Tests
 
-`pytest` (64 tests) and `mypy --strict` (Python 3.11 target), both clean.
+`pytest` (73 tests) and `mypy --strict` (Python 3.11 target), both clean.
 
 - **Codecs and tones:** BCD both ways, bad BCD, every DCS code both polarities, labels.
 - **Channels:** decode CHIRP's recorded image (GMRS1 at 462.5625 MHz, 67.0 Hz; GMRS8 narrow, Mid, D023N); every recorded slot re-encodes the same; empty slot clears both records; TX off; Duplex derivation; hard-limit refusals; property test: any valid Channel in any slot round-trips (300 examples).
@@ -214,11 +238,12 @@ Halt: if cleanup can't get the folder under its cap, a red bar says "Logs are fu
 - **Real serial path:** termios `SerialPort` reads the Fake Radio over a pty; open errors; port listing.
 - **Editing:** Undo/Redo, move/insert/delete/sort, changed slots and settings, paste plans (gaps, overflow), templates, CSV round trip and cross tones, bad CSV rows, Checks, merge mask, editor form round trip and errors, setting text round trip, table cells and search, bulk changes, Advice, Backup names, icon.
 - **Storage and logs:** XDG paths, timestamped names with `-2`, Preferences parse/clean/font steps, broken Preferences kept aside, Backups saved and listed, cleanup limits, log line format, rotation name.
-- **UI smoke (needs X):** real window, Read on the Demo Radio, edit a channel, Write, two Backups, Undo, font and theme, Quit; the typed channel name is not in the log.
+- **Learn and GMRS Rules:** unique lesson keys; every Try action and drawing is known; every rule names a source; links are https; disclaimer present; UI labels the tutorial names exist; glossary sorted; navigation bounds; parts 1–19 inside their views and found by click; menu 0–41; the first-launch offer is remembered.
+- **UI smoke (needs X):** real window, Read on the Demo Radio, edit a channel, Write, two Backups, Undo, font and theme, every Learn and GMRS Rules page, a click on the Radio Diagram, Try buttons, Quit; the typed channel name is not in the log.
 
 - **start.scm:** run with real Guile against a stand-in `guix`: inside a checkout (pull), alone (clone), second run (pull), build failure (falls back to sources), no Guix (error).
 
-Not tested: a real UV-9G and cable; a real Guix build or `guix shell` (no Guix here); log soak test.
+Not tested: a real UV-9G and cable; a real Guix build or `guix shell` (no Guix here); log soak test; the fcc.gov links (the FCC site refuses automated checks; the other links were opened on 2026-12-25).
 
 ## 9. Milestones
 
@@ -246,6 +271,8 @@ Not tested: a real UV-9G and cable; a real Guix build or `guix shell` (no Guix h
 - **Dark theme and 11 pt by default.**
 - **Demo Radio built in** so the app can be tried with no cable.
 - **GPL-3.0-or-later** for this folder.
+- **Learn and GMRS Rules are tabs in the main window** (they follow the font size and theme with no extra code), not a separate window.
+- **Transmitting outside GMRS is now a Check warning** (it was a note), because a GMRS license doesn't allow it.
 - **start.scm defaults to `~/src/packet_wrangler`** when it isn't inside a checkout, and falls back to running from the sources when the Guix build fails.
 
 ## 12. Open questions
@@ -273,8 +300,11 @@ None right now. Unverified facts (need a real radio): the exact Settings meaning
 - **Document:** the Image being edited, with its file, Baseline and Undo history.
 - **Dropped Byte:** a radio quirk that loses byte `0x1FCF` in 64-byte reads.
 - **Duplex:** how TX relates to RX: Simplex, + Offset, − Offset, Split, TX off.
+- **GMRS Rules tab:** the summary of the law for GMRS licensees, with sources and links.
 - **Exact Write:** writing every byte of a Backup (Restore to radio).
 - **Fake Radio:** an in-memory radio that speaks the Clone Protocol.
+- **Learn tab:** the built-in tutorial.
+- **Lesson:** one page of the Learn or GMRS Rules tab.
 - **Image:** the radio's 8192 bytes of memory plus its 8-byte ident.
 - **Image File:** an Image saved in CHIRP's `.img` layout.
 - **Magic:** the 7 bytes that put the UV-9G in Clone Mode.
@@ -283,6 +313,7 @@ None right now. Unverified facts (need a real radio): the exact Settings meaning
 - **Owned Bits:** the bits this app knows how to edit.
 - **Port:** a USB serial device, or the Demo Radio.
 - **Preferences:** theme, font size and other choices remembered between launches.
+- **Radio Diagram:** the clickable drawing of the UV-9G's parts in the Learn tab.
 - **Read:** copying the whole radio into the app.
 - **Settings:** radio-wide options (squelch, lights, VFOs, DTMF, messages…).
 - **Settings Group:** one page of Settings.

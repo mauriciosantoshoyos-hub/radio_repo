@@ -97,8 +97,9 @@ def check_channel_advice(index: int, ch: Channel, limits: BandLimits) -> tuple[I
             found.append(Issue(index, Severity.WARNING,
                                "GMRS 8–14 must be narrow FM at 0.5 W (Low)."))
         if ch.tx_hz not in bandplan.GMRS_TX:
-            found.append(Issue(index, Severity.NOTE,
-                               "Transmits outside GMRS. You need the right license for this frequency."))
+            found.append(Issue(index, Severity.WARNING,
+                               "Transmits outside GMRS: a GMRS license doesn't allow that "
+                               "(47 CFR 95.1761, 95.1763). Set TX off unless you hold another license."))
     for label, tone in (("TX", ch.tx_tone), ("RX", ch.rx_tone)):
         if isinstance(tone, Ctcss) and not is_standard_ctcss(tone):
             found.append(Issue(index, Severity.WARNING,

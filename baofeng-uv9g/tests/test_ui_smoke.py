@@ -26,7 +26,7 @@ def test_read_edit_write_on_demo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     paths = app_paths({}, tmp_path)
     logger, handler = setup_logging(paths.state, True, lambda halted: None)
     root = tk.Tk()
-    app = appmod.App(root, paths, Prefs(show_connect_steps=False), logger, handler, 1.0, True)
+    app = appmod.App(root, paths, Prefs(show_connect_steps=False, tutorial_offered=True), logger, handler, 1.0, True)
 
     def wait() -> None:
         deadline = time.monotonic() + 30
@@ -56,6 +56,19 @@ def test_read_edit_write_on_demo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert slots_of(app.doc.image)[40] != slots_of(app.doc.baseline)[40]
     app.font_step(1)
     app.set_theme("light")
+    from uv9g.ui.lesson_view import RadioDiagram
+    for view in (app.learn, app.rules):
+        for i in range(len(view.pages)):
+            view.show(i)
+            root.update()
+    app.learn.show_key("parts")
+    diagrams = [w for w in app.learn.text.winfo_children() if isinstance(w, RadioDiagram)]
+    assert len(diagrams) == 1
+    diagrams[0].select(5)
+    assert "knob" in str(diagrams[0].caption.cget("text"))
+    app.run_lesson_action("rules")
+    app.run_lesson_action("demo")
+    assert app.port_choice.get() == appmod.DEMO_LABEL
     app.doc = app.doc.__class__(app.doc.image, app.doc.image, app.doc.image, Origin.FILE)
     app.quit()
     log_text = (paths.state / "uv9g-programmer.log").read_text()

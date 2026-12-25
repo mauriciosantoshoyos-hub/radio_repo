@@ -106,6 +106,7 @@ class Prefs:
         show_empty: Show empty slots in the channel table.
         last_dir: Folder of the last opened or saved file.
         geometry: Window size and place, as Tk gives it.
+        tutorial_offered: The first-launch offer to open the tutorial was shown.
     """
 
     theme: str = "dark"
@@ -116,6 +117,7 @@ class Prefs:
     show_empty: bool = True
     last_dir: str = ""
     geometry: str = ""
+    tutorial_offered: bool = False
 
 
 def parse_prefs(text: str) -> Result[Prefs]:
