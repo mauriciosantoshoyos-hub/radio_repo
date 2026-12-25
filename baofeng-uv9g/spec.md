@@ -1,4 +1,4 @@
-# UV-9G Programmer: Spec v1.0
+# UV-9G Programmer: Spec v1.1
 
 ## 1. Goal
 
@@ -144,7 +144,18 @@ The port list always has "Demo radio (no cable)", a Fake Radio holding CHIRP's r
 
 Every Read and every Write saves a Backup in `$XDG_DATA_HOME/uv9g-programmer/backups/`. Never deleted by the app (8 KB each). Backups tab: newest first, Open in editor, Restore to radio…, Refresh, Open folder.
 
-### 5.16 First launch, missing pieces
+### 5.16 Running (start.scm)
+
+`start.scm` (a Guile script, run as `./start.scm [--demo] [IMAGE]`) does everything in one step:
+
+1. **Find the Checkout:** the packet_wrangler checkout it sits in; otherwise `$PACKET_WRANGLER_DIR`, else `~/src/packet_wrangler`.
+2. **Clone or pull:** clone the repo there if it's missing; otherwise `git pull --ff-only origin main`. A failed pull (offline, local commits) is reported and the copy already there is used. Uses `guix shell git` when git isn't installed.
+3. **Build:** `guix build -f baofeng-uv9g/guix.scm`. Guix reuses the last build when nothing changed.
+4. **Start:** run the built `uv9g-programmer`, passing on the arguments.
+5. **Build failed:** start from the sources with `guix shell python python:tk` instead, so the app still opens.
+6. **No Guix on PATH, or the clone fails:** a one-line error and exit status 1.
+
+### 5.17 First launch, missing pieces
 
 - No Preferences file → defaults (Dark, 11 pt, verify on, cable steps on).
 - Broken Preferences → kept as `<timestamp>-prefs.json.bak`, defaults used, logged.
@@ -205,7 +216,9 @@ Halt: if cleanup can't get the folder under its cap, a red bar says "Logs are fu
 - **Storage and logs:** XDG paths, timestamped names with `-2`, Preferences parse/clean/font steps, broken Preferences kept aside, Backups saved and listed, cleanup limits, log line format, rotation name.
 - **UI smoke (needs X):** real window, Read on the Demo Radio, edit a channel, Write, two Backups, Undo, font and theme, Quit; the typed channel name is not in the log.
 
-Not tested: a real UV-9G and cable; Guix build (no Guix here); log soak test.
+- **start.scm:** run with real Guile against a stand-in `guix`: inside a checkout (pull), alone (clone), second run (pull), build failure (falls back to sources), no Guix (error).
+
+Not tested: a real UV-9G and cable; a real Guix build or `guix shell` (no Guix here); log soak test.
 
 ## 9. Milestones
 
@@ -233,6 +246,7 @@ Not tested: a real UV-9G and cable; Guix build (no Guix here); log soak test.
 - **Dark theme and 11 pt by default.**
 - **Demo Radio built in** so the app can be tried with no cable.
 - **GPL-3.0-or-later** for this folder.
+- **start.scm defaults to `~/src/packet_wrangler`** when it isn't inside a checkout, and falls back to running from the sources when the Guix build fails.
 
 ## 12. Open questions
 
@@ -252,6 +266,7 @@ None right now. Unverified facts (need a real radio): the exact Settings meaning
 - **Channel Table:** the list of the 128 slots.
 - **Channel Template:** ready-made GMRS, repeater and NOAA channels.
 - **Checks:** advice about channels; never blocks a Write.
+- **Checkout:** the local git copy of packet_wrangler that start.scm updates and builds.
 - **Clone Mode:** the radio's programming mode, entered with the Magic.
 - **Clone Protocol:** the byte-level conversation over the cable.
 - **Demo Radio / Demo Mode:** the built-in Fake Radio in the port list.

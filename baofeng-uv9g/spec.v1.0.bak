@@ -1,0 +1,277 @@
+# UV-9G Programmer: Spec v1.0
+
+## 1. Goal
+
+A Linux desktop app that Reads the programming of a Baofeng UV-9G handheld radio over its USB cable, lets the user edit Channels and Settings in a clear window, and Writes the result back. It saves Image Files that CHIRP can also open, and it makes a Backup of the radio every time before it writes.
+
+## 2. Principle
+
+**The radio is never put at risk.** When a choice trades convenience against the radio's safety, safety wins: back up first, write only what changed, keep the radio's own calibration, check after writing.
+
+## 3. Scope
+
+- **Platform:** Linux on X11 (the user runs Guix System with i3). Python 3.10 or newer with Tk. No other dependencies.
+- **Radio:** Baofeng UV-9G (GMRS model, 128 Channels). Cable: the "328 Moto jack" screw-on programming cable that comes with the radio, which shows up as a USB serial port (`/dev/ttyUSB*`).
+- **Out of scope:** other radios, the factory "service" settings (squelch calibration tables), firmware updates, Bluetooth, Windows and macOS.
+- **License:** GPL-3.0-or-later. The Memory Map and Clone Protocol come from CHIRP (GPL-2.0-or-later), and the test image is CHIRP's.
+- **Not tested on a real radio.** Everything was tested against CHIRP's recorded UV-9G image and the Fake Radio. See 5.13.
+
+## 4. Architecture
+
+One program, `uv9g-programmer` (Python package `uv9g`). Functional core, thin shell (coding-style skill).
+
+| Module | Core or shell | Owns |
+|---|---|---|
+| `result` | core | `Err(kind, detail)`: errors as values |
+| `codec` | core | BCD, digit and bit-field byte helpers |
+| `layout` | core | Memory Map addresses and write ranges |
+| `tones` | core | CTCSS and DCS lists, the tone field codec |
+| `channel` | core | `Channel`, decode/encode of the 128 slots, frequency parsing |
+| `settings` | core | the Settings table (`SPECS`) and read/write of each setting |
+| `image` | core | `Image`, CHIRP `.img` Image Files, the blank Image |
+| `merge` | core | Owned Bits and the Merged Write |
+| `protocol` | core with I/O through a passed-in Port | Clone Protocol: Read, Write, Verify |
+| `fake_radio` | shell (stands in for a device) | Fake Radio for tests and Demo Mode |
+| `serialport` | shell | termios serial port, port list |
+| `document`, `edits` | core | Document, Undo, move/insert/delete/sort, paste and template plans |
+| `csvio` | core | CHIRP-style CSV import/export |
+| `validate` | core | Checks |
+| `bandplan` | core | GMRS/NOAA frequencies, Channel Templates |
+| `storage` | core + marked shell functions | XDG paths, timestamped names, Preferences, Backups |
+| `logs` | core + shell handler | logging skill: JSON lines, rotation, caps, halt |
+| `ui/*` | shell | Tk window: `app`, `channels`, `settings_tab`, `backups_tab`, `dialogs`, `theme`; pure conversions in `ui/fields` |
+| `__main__` | shell | start-up, logging, Preferences, Tk root |
+
+Radio jobs run on a worker thread. The worker gets a `Job` (port, progress callback, cancel check, sleep) and posts results to a queue that the Tk loop polls every 40 ms. Nothing else is shared between threads.
+
+Skills followed: coding-style, logging, guix.
+
+## 5. Features
+
+### 5.1 Clone Protocol
+
+Source: CHIRP `chirp/drivers/baofeng_common.py` (download/upload) and `chirp/drivers/baofeng_wp970i.py` (class `UV9G`, magic `MSTRING_UV9G`), fetched 2026-12-25.
+
+- Serial: 9600 baud, 8N1, raw, 1.5 s read timeout.
+- **Enter Clone Mode:** send Magic `50 BB FF 20 12 05 25`; expect `06`; send `02`; expect 8-byte ident starting `AA`, ending `DD`; send `06`; expect `06`.
+- **Read block:** send `53 addrHi addrLo size`; from the second read on, expect one `06` first; expect `58 addrHi addrLo size` + data; send `06`; pause 50 ms.
+- **Write block:** send `58 addrHi addrLo 10` + 16 bytes; pause 50 ms; expect `06`.
+- **Dropped Byte:** some radios drop the byte at `0x1FCF` in 64-byte reads. Detected when byte 15 of the `0x1FC0` block is `FF` (CHIRP's test). Then `0x1FC0–0x1FFF` is read again in 16-byte blocks.
+- Errors: `no_response` (nothing answers), `bad_reply` (wrong answer), `refused` (no `06`), `cancelled`.
+
+### 5.2 Read
+
+1. Unsaved Changes → ask Save / Don't save / Cancel.
+2. Cable Steps dialog (unless turned off; never for the Demo Radio).
+3. Progress window: Enter Clone Mode, read the Aux Area (`0x1E80–0x1FFF`, as CHIRP's upload does), then `0x0000–0x1E7F` in 64-byte blocks. Cancel stops between blocks.
+4. On success: save a Backup `…-uv9g-read.img`, replace the Document (Origin: radio), show the Channels tab.
+5. If the Backup can't be saved (full disk): the Image still opens; the status bar says the backup failed.
+6. On failure: a dialog with what happened and Advice (5.12). Nothing changes.
+
+### 5.3 Write
+
+1. Pending editor edits are applied first.
+2. Confirmation: port, where the Image came from, how many Channels and Settings changed since the Baseline (first 6 channels and 4 settings listed), and a "Check the radio after writing" box (remembered).
+3. Cable Steps (as Read).
+4. The job: Enter Clone Mode → read the whole radio (as Read) → save Backup `…-uv9g-before-write.img`. **If the Backup can't be saved, stop; nothing is written.**
+5. Work out the target (Merged Write, 5.4), compare with what the radio holds, and write only the 16-byte blocks that differ, inside CHIRP's full write ranges (`0x0000–0x0DEF`, `0x0E00–0x17FF`, `0x1E80–0x1FFF`).
+6. Verify (if ticked): read the written blocks back (64-byte reads below `0x1FC0`, 16-byte reads from there) and compare.
+7. Done dialog: blocks written, checked or not, the Backup's name, "turn the radio off and on". The Baseline becomes the written Image.
+8. Nothing differs → "Nothing needed writing"; no writes.
+9. Errors after writing started (`write_failed`, `cancelled_partial`, `verify_failed`) name the Backup and say to use Restore to radio. "Stop writing" asks to cancel between blocks.
+
+### 5.4 Merged Write
+
+The app only owns the bits it knows (Owned Bits): the 128 channel records and name records (whole), and the exact bits of every row in the Settings table (read-only text excluded). Every other bit comes from what the radio holds right now. So a new Image, or one from another radio, can never overwrite this radio's squelch calibration or unknown bytes.
+
+### 5.5 Restore to radio (Exact Write)
+
+From the Backups tab. Writes every byte of a Backup (same ranges and changed-blocks rule). Refused with `aux_mismatch` when the Backup's Aux Area (`0x1F00–0x1F5F`, `0x1F70–0x1F7F`, `0x1F90–0x1FBF`, CHIRP's comparison) differs from the radio, because that means it came from another radio.
+
+### 5.6 Channels
+
+- **Channel Table:** columns Ch, Name, RX MHz, Duplex, Offset/TX, TX tone, RX tone, Power, Width, Scan, BCL, Service, Checks. Empty slots greyed; rows with warnings amber, errors red; zebra rows. Search filters by number, name, frequency or service. "Show empty slots" toggles (remembered).
+- **Channel Editor** (right panel): Name (≤7, radio's character set), RX MHz, Duplex (Simplex, + Offset, − Offset, Split, TX off), Offset or TX MHz, TX tone and RX tone (None / CTCSS list / DCS list + Inverted), "Copy TX tone to RX", Power (High 5 W, Mid 1 W, Low 0.5 W), Bandwidth (Wide/Narrow), Scan, Busy lockout, PTT ID, S-Code. Errors show live under the form and disable Apply. Apply (or Enter) stores; Revert; Clear slot. An empty slot pre-fills from the channel above it (or GMRS 1).
+- **Many selected:** the editor says so; the right-click menu sets Power, Bandwidth, Scan, Busy lockout or TX off for all, and offers copy, paste, insert, delete, clear, move, sort, templates.
+- **Toolbar:** Insert slot (refused when slot 127 is in use), Delete (closes the gap), Clear, Move up/down (Ctrl+↑/↓), Sort by frequency (the selection, or all), GMRS / weather….
+- **Hard limits** (refused): RX/TX outside 130–180 or 400–521 MHz, not a 10 Hz step, name too long or bad character, DCS code the radio lacks, CTCSS outside 60–300 Hz.
+- An unreadable slot (bad BCD or tone) shows as "unreadable", is kept byte for byte, and is replaced only when the user saves a channel there.
+
+### 5.7 Channel Templates
+
+"Add GMRS and weather channels" (toolbar, Edit menu, right-click): GMRS 1–22 (8–14 narrow and Low), repeaters 15R–22R (+5 MHz), NOAA WX1–WX7 (TX off, not scanned), from a chosen start slot (default 1). Asks before replacing used slots; reports channels that didn't fit past 127.
+
+### 5.8 Checks
+
+Never block a Write. Shown in the table's Checks column, the editor, and View ▸ Show all checks.
+
+- Error: unreadable slot.
+- Warning: RX or TX outside the radio's own Band Limits; GMRS 8–14 not narrow and Low; non-standard CTCSS tone.
+- Note: transmits outside GMRS (a license note).
+
+### 5.9 Settings
+
+Settings Groups on the left, the group's form on the right, all drawn from `SPECS`. Changing a field applies at once (combobox pick, checkbox, Enter or leaving the field) and is undoable; a bad value shows why and reverts. Groups: Audio and squelch, Display and lights, Scanning and dual watch, Power and timers, Keys and menus, Alarm, Repeater tail, VFO A, VFO B, Memory mode, FM radio, DTMF (15 signal codes, ANI, timing), Messages (power-on lines editable; factory and firmware lines read-only), Band limits. Offsets: see `settings.py`, each row from CHIRP's `MEM_FORMAT`. The FM station keeps whichever of CHIRP's three storage methods the radio uses; an unknown method is shown as unavailable.
+
+### 5.10 Files
+
+- **Image Files** (`.img`): memory (8192) + ident (8) + CHIRP metadata (`\x00\xffchirp\xeeimg\x00\x01` + base64 JSON with vendor Baofeng, model UV-9G). Open accepts that, plain 8192-byte dumps, and 8200-byte files. Refused: too short, wrong size, damaged metadata, another model (named in the message).
+- **Save** writes atomically (temp file + rename). Save as suggests `<timestamp>-uv9g.img`.
+- **CSV:** CHIRP's columns. Export all channels (`<timestamp>-uv9g-channels.csv` suggested). Import puts rows at their Location; asks before replacing; skipped rows listed with line numbers. BCL, PTT ID and S-Code aren't in CSV; on import they're kept from the slot.
+- **Clipboard:** Copy puts CSV on the system clipboard; Paste reads it (from this app, CHIRP or a spreadsheet), keeping gaps, first row at the selected slot.
+- **New** starts from the Blank Image: no channels, factory settings from the recorded radio.
+
+### 5.11 Editing and Undo
+
+Every change is a new Image; up to 200 Undo steps (Ctrl+Z / Ctrl+Y, Edit menu shows the step's name). Unsaved Changes show as a dot in the title and "unsaved changes" under the app name. Quit, New, Open, Read and Open backup ask Save / Don't save / Cancel.
+
+### 5.12 Errors and Advice
+
+Each Err kind maps to one Advice line (`ui/fields.py`). Examples: `permission_denied` → add "dialout" to supplementary-groups on Guix, reconfigure, log out and in; `port_busy` → close CHIRP; `no_response` → check power, the screw-on plug, volume, port, then power-cycle. Unexpected exceptions are logged, shown once, and the app keeps running.
+
+### 5.13 Demo Mode
+
+The port list always has "Demo radio (no cable)", a Fake Radio holding CHIRP's recorded UV-9G image. Read and Write work against it (slowed so progress shows), and writes persist until the app closes. `--demo` starts with it chosen. It answers like a real radio as CHIRP's code expects; it is not proof that a real radio behaves the same.
+
+### 5.14 Look and Feel
+
+- Light and Dark themes (explicit choice in View and the status bar), remembered.
+- A−, A, A+ in the status bar and Ctrl+−, Ctrl+0, Ctrl++: 1 pt steps, 7–28 pt, reset to 11 pt, remembered. Table columns and row heights follow the font.
+- DPI-aware: Tk scaling from `Xft.dpi` (X resources) when set, else Tk's own measure.
+- Window size and place remembered.
+
+### 5.15 Backups
+
+Every Read and every Write saves a Backup in `$XDG_DATA_HOME/uv9g-programmer/backups/`. Never deleted by the app (8 KB each). Backups tab: newest first, Open in editor, Restore to radio…, Refresh, Open folder.
+
+### 5.16 First launch, missing pieces
+
+- No Preferences file → defaults (Dark, 11 pt, verify on, cable steps on).
+- Broken Preferences → kept as `<timestamp>-prefs.json.bak`, defaults used, logged.
+- No cable → status says so; the Demo Radio is chosen.
+- No display → message on stderr, exit 1.
+
+## 6. Settings and saved files
+
+| File | Location | Format |
+|---|---|---|
+| Preferences | `$XDG_CONFIG_HOME/uv9g-programmer/prefs.json` | JSON: `theme` (light/dark), `font_pt` (7–28), `port` (device path or `demo`), `verify_after_write`, `show_connect_steps`, `show_empty`, `last_dir`, `geometry` |
+| Backups | `$XDG_DATA_HOME/uv9g-programmer/backups/<timestamp>-uv9g-read.img`, `…-uv9g-before-write.img` | Image File |
+| Log | `$XDG_STATE_HOME/uv9g-programmer/uv9g-programmer.log` | JSON lines |
+| Rotated logs | same folder, `<timestamp>-uv9g-programmer.log` | JSON lines |
+| Diagnostics | user picks; `<timestamp>-uv9g-programmer-diagnostics.zip` | logs + versions, no Preferences or images |
+
+Timestamps: `YYYY-MM-DDTHHMMSS`, local time; a clash in the same second adds `-2`, `-3`.
+
+## 7. Logging
+
+Follows the logging skill: one JSON object per line (`t`, `lvl`, `src`=`uv9g-programmer`, `ev`, `msg`, flat extras), info by default, `--debug` for debug. Limits: 5 MB file, 10 days, 20 backups, 50 MB folder; cleanup at start, after rotation, hourly. This program owns its folder.
+
+Sizing: normal use is about 20 lines a session; heavy debug use about 50 lines per radio job, at most a few thousand a day (under 1 MB/day). 50 MB is far over double that for 10 days.
+
+Events:
+
+| ev | lvl | when |
+|---|---|---|
+| `app.start` | info | start (`demo` flag) |
+| `app.stop` | info / error | quit (`reason`), or no display |
+| `app.exception` | error | uncaught exception (main thread or radio job) |
+| `prefs.rejected` | warn | broken Preferences replaced |
+| `prefs.save_failed` | warn | Preferences couldn't be saved |
+| `radio.read_failed` | warn | Read failed (`reason` = Err kind) |
+| `radio.write_failed` | warn | Write failed (`reason`) |
+| `radio.read_done` | debug | Read worked (`dropped_byte`) |
+| `radio.write_done` | debug | Write worked (`blocks`, `verified`) |
+| `backup.save_failed` | warn | Backup after a Read failed |
+| `file.open_failed` | warn | Image, CSV or Backup couldn't be opened |
+| `file.save_failed` | warn | Save, export or diagnostics failed |
+| `logs.resumed` | info | logs have room again after a halt |
+
+Privacy: never logs channel names, frequencies, messages, DTMF codes or file contents.
+
+Halt: if cleanup can't get the folder under its cap, a red bar says "Logs are full. Please troubleshoot." with the folder, Open folder and Retry; Read and Write are disabled; one desktop notification (`notify-send` if present); retry every 60 s.
+
+## 8. Tests
+
+`pytest` (64 tests) and `mypy --strict` (Python 3.11 target), both clean.
+
+- **Codecs and tones:** BCD both ways, bad BCD, every DCS code both polarities, labels.
+- **Channels:** decode CHIRP's recorded image (GMRS1 at 462.5625 MHz, 67.0 Hz; GMRS8 narrow, Mid, D023N); every recorded slot re-encodes the same; empty slot clears both records; TX off; Duplex derivation; hard-limit refusals; property test: any valid Channel in any slot round-trips (300 examples).
+- **Settings:** recorded values (squelch, timeout, LEDs, VFO A/B, shift, FM 103.5, band limits, power-on line, MR channels); every setting round-trips; a bit-field write touches only its bits; refusals; FM storage methods kept.
+- **Image Files:** round trip, plain dump, too short, wrong size, wrong model.
+- **Clone Protocol (Fake Radio):** Read with and without Dropped Byte, under both readings of the leading `06`; silent radio; Write changes only edited blocks and verifies; Merged Write keeps calibration and unknown bytes; Exact Write refuses another radio and restores a Backup; Backup failure writes nothing; refused write reports partial; corrupted write fails Verify; cancel during the read writes nothing; nothing to write; block helpers; second session.
+- **Real serial path:** termios `SerialPort` reads the Fake Radio over a pty; open errors; port listing.
+- **Editing:** Undo/Redo, move/insert/delete/sort, changed slots and settings, paste plans (gaps, overflow), templates, CSV round trip and cross tones, bad CSV rows, Checks, merge mask, editor form round trip and errors, setting text round trip, table cells and search, bulk changes, Advice, Backup names, icon.
+- **Storage and logs:** XDG paths, timestamped names with `-2`, Preferences parse/clean/font steps, broken Preferences kept aside, Backups saved and listed, cleanup limits, log line format, rotation name.
+- **UI smoke (needs X):** real window, Read on the Demo Radio, edit a channel, Write, two Backups, Undo, font and theme, Quit; the typed channel name is not in the log.
+
+Not tested: a real UV-9G and cable; Guix build (no Guix here); log soak test.
+
+## 9. Milestones
+
+- **M1 (this version):** everything above.
+- **M2:** first run on a real radio; fix whatever the radio disagrees with; record a real Read as a test image.
+
+## 10. Parked
+
+- Squelch calibration ("service") tables.
+- VFO tones and offsets beyond CHIRP's list; the radio's global BCL byte.
+- Repeater directory import (RepeaterBook).
+- AppImage.
+
+## 11. Decided here (you can overrule)
+
+- **Python + Tkinter, standard library only** (termios for serial, no pyserial), so it runs from a plain `guix shell python python:tk`.
+- **Separate read before every write, in the same session,** to make the Backup. CHIRP itself reads only the Aux Area before writing; the extra reads use the same command.
+- **Write only changed 16-byte blocks** inside CHIRP's full ranges, instead of the whole range.
+- **Merged Write by default;** Exact Write only for Restore from Backups.
+- **Verify after writing on by default.**
+- **CHIRP `.img` as the file format,** so CHIRP and this app share files.
+- **Channel numbers 0–127,** as CHIRP and the radio's memory number them.
+- **Checks never block a Write;** only hard limits are refused.
+- **"Keypad locked" uses the keylock byte** (CHIRP's UI reads the side B channel byte for it, which looks like a CHIRP bug).
+- **Dark theme and 11 pt by default.**
+- **Demo Radio built in** so the app can be tried with no cable.
+- **GPL-3.0-or-later** for this folder.
+
+## 12. Open questions
+
+None right now. Unverified facts (need a real radio): the exact Settings meanings CHIRP marks only by name (for example "Broadcast FM radio", "Keypad locked"); whether a real UV-9G accepts reads after writes in one session (Verify); whether it needs a power cycle between sessions.
+
+## 13. Glossary
+
+- **Aux Area:** radio memory `0x1E80–0x1FFF`: messages, calibration, band limits.
+- **Backup:** an Image File of the whole radio saved automatically before it is changed.
+- **Band Limits:** the radio's own VHF/UHF edges, stored at `0x1FC0`.
+- **Baseline:** the Image as last read from the radio or opened; Write compares against it.
+- **BCL (Busy Lockout):** the channel won't transmit while it hears a signal.
+- **Blank Image:** a new Image with no channels and factory settings.
+- **Cable Steps:** the "turn off, connect, turn on" dialog before a Read or Write.
+- **Channel:** one programmed memory: frequencies, name, tones, power and flags.
+- **Channel Editor:** the form beside the Channel Table.
+- **Channel Table:** the list of the 128 slots.
+- **Channel Template:** ready-made GMRS, repeater and NOAA channels.
+- **Checks:** advice about channels; never blocks a Write.
+- **Clone Mode:** the radio's programming mode, entered with the Magic.
+- **Clone Protocol:** the byte-level conversation over the cable.
+- **Demo Radio / Demo Mode:** the built-in Fake Radio in the port list.
+- **Document:** the Image being edited, with its file, Baseline and Undo history.
+- **Dropped Byte:** a radio quirk that loses byte `0x1FCF` in 64-byte reads.
+- **Duplex:** how TX relates to RX: Simplex, + Offset, − Offset, Split, TX off.
+- **Exact Write:** writing every byte of a Backup (Restore to radio).
+- **Fake Radio:** an in-memory radio that speaks the Clone Protocol.
+- **Image:** the radio's 8192 bytes of memory plus its 8-byte ident.
+- **Image File:** an Image saved in CHIRP's `.img` layout.
+- **Magic:** the 7 bytes that put the UV-9G in Clone Mode.
+- **Memory Map:** where each value lives in the 8192 bytes.
+- **Merged Write:** writing Owned Bits from the Image and everything else from the radio.
+- **Owned Bits:** the bits this app knows how to edit.
+- **Port:** a USB serial device, or the Demo Radio.
+- **Preferences:** theme, font size and other choices remembered between launches.
+- **Read:** copying the whole radio into the app.
+- **Settings:** radio-wide options (squelch, lights, VFOs, DTMF, messages…).
+- **Settings Group:** one page of Settings.
+- **Slot:** one of the 128 memory positions, 0–127; empty, a Channel, or unreadable.
+- **Unsaved Changes:** differences between the Document and the last save, read or open.
+- **Verify:** reading written blocks back and comparing.
+- **Write:** putting the Image into the radio.
