@@ -140,10 +140,10 @@ Result<std::unique_ptr<Device>> open_device(const std::string& serial) {
     rtlsdr_dev_t* dev = nullptr;
     const int rc = rtlsdr_open(&dev, static_cast<std::uint32_t>(index));
     if (rc != 0 || dev == nullptr) {
-        if (rc == -6) return fail("busy", "The Dongle is busy: another program, or the DVB kernel driver, has it");
-        if (rc == -3) return fail("open_failed", "No permission to open the Dongle: add a udev rule for RTL-SDR");
+        if (rc == -6) return fail("busy", "The Dongle is busy: another program, or the DVB kernel driver, has it (README, \"Dongle access on Guix System\")");
+        if (rc == -3) return fail("open_failed", "No permission to open the Dongle: switch on the RTL-SDR udev rule (README, \"Dongle access on Guix System\")");
         return fail("open_failed", "Couldn't open the Dongle (code " + std::to_string(rc) +
-                                       "); check the udev rule and that the DVB driver is blacklisted");
+                                       "); see README, \"Dongle access on Guix System\"");
     }
     return std::unique_ptr<Device>(std::make_unique<RtlDevice>(dev, name));
 }

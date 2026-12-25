@@ -30,12 +30,34 @@ guix package -f guix.scm      # gives `aerial` and a launcher entry
 
 ## Dongle access on Guix System
 
-In your system config, then `sudo guix system reconfigure`:
+If Aerial says it has no permission to open the Dongle, let your user open it with a udev rule. Guix's `rtl-sdr` package already ships the rule (`rtl-sdr.rules`, which gives the `plugdev` group read and write access, mode 0660); you only switch it on.
+
+1. In your system config (`config.scm`), add the rule to your services. `#:groups` also creates the `plugdev` group, which Guix doesn't have by default:
+
+   ```scheme
+   (use-package-modules radio)   ; at the top, for rtl-sdr
+
+   (services
+    (cons* (udev-rules-service 'rtl-sdr rtl-sdr #:groups '("plugdev"))
+           %desktop-services))   ; or whatever your services list already is
+   ```
+
+2. Add `"plugdev"` to your user's `supplementary-groups`, next to `"dialout"`:
+
+   ```scheme
+   (supplementary-groups '("wheel" "netdev" "audio" "video" "dialout" "plugdev"))
+   ```
+
+3. Reconfigure, log out and back in (so the new group applies), then unplug the Dongle and plug it back in:
+
+   ```sh
+   sudo guix system reconfigure config.scm
+   groups            # should now list plugdev
+   ```
+
+If Aerial then says the Dongle is **busy**, the kernel's DVB TV driver has it. Guix builds rtl-sdr to detach that driver by itself, so this is rare; if it happens, add this to the `operating-system` and reboot:
 
 ```scheme
-(udev-rules-service 'rtl-sdr rtl-sdr #:groups '("plugdev"))
-;; add "plugdev" to your user's supplementary-groups
-;; if Aerial says the Dongle is busy, the DVB TV driver has it:
 (kernel-arguments (cons "modprobe.blacklist=dvb_usb_rtl28xxu" %default-kernel-arguments))
 ```
 

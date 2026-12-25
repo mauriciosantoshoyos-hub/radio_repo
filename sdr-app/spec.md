@@ -43,7 +43,7 @@ One program, `aerial`, written in C++23. Four threads:
 - First launch picks the first Dongle; if none is plugged in, it picks the Simulated Device and says so in a banner.
 - `aerial --sim` uses the Simulated Device for one run without changing the saved Device.
 - **Device Status** shows as a colored pill in the Status Bar: Stopped (gray), Streaming (green), Error (red, with the reason).
-- Open fails (busy, no permission, missing): Error pill and a banner with the reason and a hint (for no permission: "add a udev rule for RTL-SDR"). Nothing crashes.
+- Open fails (busy, no permission, missing): Error pill and a banner with the reason and a hint (no permission and busy point to the README section "Dongle access on Guix System", which switches on Guix's rtl-sdr udev rule for the plugdev group and, if needed, blacklists dvb_usb_rtl28xxu). Nothing crashes.
 - Unplugged while Streaming: Error "Device lost". Audio goes silent, the Waterfall stops, Start tries again.
 - **Dropped Samples:** if the DSP thread falls behind, the oldest Sample Blocks are dropped and the Status Bar counts them, in amber.
 
