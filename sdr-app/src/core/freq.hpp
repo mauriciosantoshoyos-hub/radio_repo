@@ -16,6 +16,14 @@ inline constexpr Hz kTunerMaxHz = 1'766'000'000;
 /// Lowest and highest frequency Direct Sampling reaches, in hertz.
 inline constexpr Hz kDirectMinHz = 500'000;
 inline constexpr Hz kDirectMaxHz = 28'800'000;
+/// The stretch of frequencies the Frequency Slider shows; the whole range until the user zooms.
+struct SliderView {
+    Hz lo = kDirectMinHz;
+    Hz hi = kTunerMaxHz;
+    bool operator==(const SliderView&) const = default;
+};
+/// The narrowest the Frequency Slider zooms, in hertz.
+inline constexpr Hz kSliderMinSpanHz = 2'000'000;
 /// How many digits the Frequency Readout shows (one GHz digit plus three groups of three).
 inline constexpr int kReadoutDigits = 10;
 

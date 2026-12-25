@@ -108,6 +108,10 @@ Settings fix_cross_field(Settings s, std::vector<std::string>& rejected) {
         s.db_top = Settings{}.db_top;
         s.db_bottom = Settings{}.db_bottom;
     }
+    if (s.slider_view.hi - s.slider_view.lo < kSliderMinSpanHz) {
+        rejected.emplace_back("slider_low_hz");
+        s.slider_view = SliderView{};
+    }
     if (!check_range(s.vfo_hz, s.direct_sampling)) {
         rejected.emplace_back("vfo_hz");
         s.vfo_hz = clamp_to_range(s.vfo_hz, s.direct_sampling);
@@ -164,6 +168,8 @@ Result<DecodedSettings> decode_settings(const std::string& text) {
     r.read_enum("theme", s.theme, parse_theme);
     r.read("font_size_pt", s.font_size_pt, in_range(kFontMinPt, kFontMaxPt));
     r.read("sidebar_px", s.sidebar_px, in_range(240, 700));
+    r.read("slider_low_hz", s.slider_view.lo, in_range(kDirectMinHz, kTunerMaxHz));
+    r.read("slider_high_hz", s.slider_view.hi, in_range(kDirectMinHz, kTunerMaxHz));
     r.read("recordings_dir", s.recordings_dir, [](const std::string& d) { return !d.empty(); });
     r.read("audio_output", s.audio_output, any);
     r.read("scan_dwell_ms", s.scan_dwell_ms, in_range(50, 5000));
@@ -206,6 +212,8 @@ std::string encode_settings(const Settings& s) {
     j["theme"] = s.theme == Theme::Light ? "light" : "dark";
     j["font_size_pt"] = s.font_size_pt;
     j["sidebar_px"] = s.sidebar_px;
+    j["slider_low_hz"] = s.slider_view.lo;
+    j["slider_high_hz"] = s.slider_view.hi;
     j["recordings_dir"] = s.recordings_dir;
     j["audio_output"] = s.audio_output;
     j["scan_dwell_ms"] = s.scan_dwell_ms;

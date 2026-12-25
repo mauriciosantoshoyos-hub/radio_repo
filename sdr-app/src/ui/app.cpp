@@ -356,7 +356,7 @@ void App::frame(const Fonts& fonts, float dpi, double now_s) {
         const ImVec2 a = ImGui::GetWindowPos();
         ImGui::GetWindowDrawList()->AddLine(a, ImVec2(a.x + ImGui::GetWindowWidth(), a.y), p.border);
     }
-    draw_freq_slider(s, p);
+    draw_freq_slider(s, ui, p);
     ImGui::EndChild();
     ImGui::PopStyleColor();
 

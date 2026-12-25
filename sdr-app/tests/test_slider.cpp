@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <optional>
 #include <string_view>
@@ -5,6 +6,7 @@
 #include "../src/core/bands.hpp"
 #include "../src/core/freq.hpp"
 #include "../src/core/freqslider.hpp"
+#include "../src/core/settings.hpp"
 #include "check.hpp"
 
 namespace aerial::test {
@@ -91,6 +93,78 @@ void add_slider_tests(Suite& s) {
         Settings st;
         st.step_hz = 200'000;
         CHECK(c, tune_anywhere(st, 95'020'000).vfo_hz == 95'100'000);
+    }});
+    s.push_back({"slider zoom: the whole view matches the unzoomed mapping", [](Ctx& c) {
+        const SliderView all;
+        for (const Hz f : {Hz{500'000}, Hz{9'650'000}, Hz{146'520'000}, Hz{1'766'000'000}}) {
+            CHECK(c, std::fabs(view_position(all, f) - slider_position(f)) < 1e-12);
+        }
+        CHECK(c, view_frequency(all, 0.0) == kSliderLowHz);
+        CHECK(c, view_frequency(all, 1.0) == kSliderHighHz);
+        const SliderView two_m{144'000'000, 148'000'000};
+        CHECK(c, view_position(two_m, 144'000'000) == 0.0);
+        CHECK(c, std::fabs(view_position(two_m, 148'000'000) - 1.0) < 1e-12);
+        CHECK(c, view_position(two_m, 100'000'000) < 0.0);  // outside the view is not clamped
+        CHECK(c, std::llabs(view_frequency(two_m, view_position(two_m, 146'520'000)) - 146'520'000) <= 1);
+    }});
+    s.push_back({"slider zoom: wheel keeps the frequency under the mouse", [](Ctx& c) {
+        const SliderView all;
+        const double t = slider_position(146'520'000);
+        const SliderView in = zoom_view(all, t, 0.5);
+        CHECK(c, in.hi - in.lo < all.hi - all.lo);
+        CHECK(c, std::llabs(view_frequency(in, t) - 146'520'000) < 2'000);
+        const SliderView out = zoom_view(in, t, 2.0);
+        CHECK(c, std::llabs(out.lo - all.lo) < 1'000 && std::llabs(out.hi - all.hi) < 2'000'000);
+    }});
+    s.push_back({"slider zoom: stops at a few MHz wide and at the ends", [](Ctx& c) {
+        SliderView v;
+        for (int i = 0; i < 200; ++i) v = zoom_view(v, 0.7, 0.8);
+        CHECK(c, v.hi - v.lo == kSliderMinSpanHz);
+        CHECK(c, v.lo >= kSliderLowHz && v.hi <= kSliderHighHz);
+        SliderView w;
+        for (int i = 0; i < 50; ++i) w = zoom_view(w, 0.5, 2.0);
+        CHECK(c, w == SliderView{});
+        CHECK(c, normalize_view({kSliderLowHz, kSliderLowHz + 10}).hi == kSliderLowHz + kSliderMinSpanHz);
+        CHECK(c, normalize_view({kSliderHighHz - 10, kSliderHighHz}).lo == kSliderHighHz - kSliderMinSpanHz);
+        CHECK(c, normalize_view({200'000'000, 100'000'000}).lo == 100'000'000);  // swapped ends are fixed
+    }});
+    s.push_back({"slider zoom: panning moves and stops at the ends", [](Ctx& c) {
+        const SliderView v{144'000'000, 148'000'000};
+        const SliderView right = pan_view(v, 0.5);
+        CHECK(c, right.lo > v.lo && right.hi > v.hi);
+        CHECK(c, pan_view(v, -0.5).lo < v.lo);
+        const SliderView far = pan_view(v, 1000.0);
+        CHECK(c, far.hi == kSliderHighHz);
+        CHECK(c, pan_view(v, -1000.0).lo == kSliderLowHz);
+        CHECK(c, pan_view(SliderView{}, 0.3) == SliderView{});
+    }});
+    s.push_back({"slider zoom: fit a Band and center on a frequency", [](Ctx& c) {
+        const SliderView gmrs = fit_view(462'550'000, 467'725'000);
+        CHECK(c, gmrs.lo < 462'550'000 && gmrs.hi > 467'725'000);
+        CHECK(c, gmrs.hi - gmrs.lo < 10'000'000);
+        const SliderView noaa = fit_view(162'400'000, 162'550'000);  // narrower than the narrowest view
+        CHECK(c, noaa.hi - noaa.lo == kSliderMinSpanHz && noaa.lo < 162'400'000 && noaa.hi > 162'550'000);
+        const SliderView moved = center_view(gmrs, 146'520'000);
+        CHECK(c, std::fabs(view_position(moved, 146'520'000) - 0.5) < 1e-3);
+    }});
+    s.push_back({"slider zoom: ticks fit the zoom", [](Ctx& c) {
+        CHECK(c, view_ticks(SliderView{}, 20) == slider_ticks());
+        const auto t = view_ticks({140'000'000, 170'000'000}, 10);
+        CHECK(c, t.size() >= 3 && t.size() <= 10);
+        CHECK(c, t.front() >= 140'000'000 && t.back() <= 170'000'000);
+        CHECK(c, t[1] - t[0] == 5'000'000);
+        const auto close = view_ticks({462'000'000, 464'000'000}, 8);
+        CHECK(c, close.size() >= 3 && close.size() <= 8);
+        CHECK(c, view_ticks(SliderView{}, 4).size() <= 4);
+    }});
+    s.push_back({"settings: the slider zoom is saved; a bad one falls back", [](Ctx& c) {
+        Settings a;
+        a.slider_view = {144'000'000, 148'000'000};
+        const auto d = decode_settings(encode_settings(a));
+        CHECK(c, d.has_value() && d->settings.slider_view == a.slider_view);
+        const auto bad = decode_settings(R"({"slider_low_hz": 146000000, "slider_high_hz": 146000100})");
+        CHECK(c, bad.has_value() && bad->settings.slider_view == SliderView{});
+        CHECK(c, std::ranges::find(bad->rejected, "slider_low_hz") != bad->rejected.end());
     }});
     s.push_back({"bands: AM Radio turns on Direct Sampling and sets AM with 10 kHz steps", [](Ctx& c) {
         const Band am = band_named("AM Radio");

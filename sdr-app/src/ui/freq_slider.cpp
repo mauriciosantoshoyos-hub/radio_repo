@@ -22,24 +22,28 @@ namespace {
 constexpr float kLabelScale = 0.85f;
 
 struct Strip {
+    SliderView view;
     float left, right, top;
     float label_h;     // height of one row of Band names
     float track_top, track_bot;
     float tick_top;
 };
 
-Strip strip_at(ImVec2 origin, float width) {
+/// Width of the zoom buttons at the right end, with their gap.
+float buttons_width() { return ImGui::GetFontSize() * 7.6f; }
+
+Strip strip_at(ImVec2 origin, float width, SliderView view) {
     const float fh = ImGui::GetFontSize();
     const float pad_x = fh * 1.2f;
     const float lh = fh * kLabelScale * 1.25f;
     const float top = origin.y + fh * 0.25f;
     const float track_top = top + 2.0f * lh + fh * 0.2f;
     const float track_bot = track_top + fh * 0.5f;
-    return {origin.x + pad_x, origin.x + width - pad_x, top, lh, track_top, track_bot, track_bot + fh * 0.25f};
+    return {view, origin.x + pad_x, origin.x + width - pad_x - buttons_width(), top, lh, track_top, track_bot, track_bot + fh * 0.25f};
 }
 
 float x_of(const Strip& g, Hz hz) {
-    return g.left + static_cast<float>(slider_position(hz)) * (g.right - g.left);
+    return g.left + static_cast<float>(view_position(g.view, hz)) * (g.right - g.left);
 }
 
 double pos_of(const Strip& g, float x) {
@@ -48,10 +52,10 @@ double pos_of(const Strip& g, float x) {
 
 /// Short tick text: "500k", "1M", "30M", "1G".
 std::string tick_text(Hz hz) {
-    char buf[16];
-    if (hz >= 1'000'000'000) std::snprintf(buf, sizeof buf, "%gG", static_cast<double>(hz) / 1e9);
-    else if (hz >= 1'000'000) std::snprintf(buf, sizeof buf, "%gM", static_cast<double>(hz) / 1e6);
-    else std::snprintf(buf, sizeof buf, "%gk", static_cast<double>(hz) / 1e3);
+    char buf[24];
+    if (hz >= 1'000'000'000 && hz % 1'000'000 == 0) std::snprintf(buf, sizeof buf, "%.7gG", static_cast<double>(hz) / 1e9);
+    else if (hz >= 1'000'000) std::snprintf(buf, sizeof buf, "%.7gM", static_cast<double>(hz) / 1e6);
+    else std::snprintf(buf, sizeof buf, "%.7gk", static_cast<double>(hz) / 1e3);
     return buf;
 }
 
@@ -77,10 +81,11 @@ std::vector<Placed> place_bands(const Strip& g) {
     const float gap = fs * 0.5f;
     std::vector<Placed> out;
     for (const Band& b : order) {
-        const float x0 = x_of(g, b.lo), x1 = std::max(x_of(g, b.hi), x0 + 3.0f);
+        if (b.hi < g.view.lo || b.lo > g.view.hi) continue;  // outside the zoomed view
+        const float x0 = std::max(x_of(g, b.lo), g.left), x1 = std::max(std::min(x_of(g, b.hi), g.right), x0 + 3.0f);
         const float tw = ImGui::GetFont()->CalcTextSizeA(fs, 1e9f, 0.0f, b.name.data(), b.name.data() + b.name.size()).x;
         const float mid = (x0 + x1) * 0.5f;
-        const float lx0 = std::clamp(mid - tw * 0.5f, g.left - fs, g.right + fs - tw);
+        const float lx0 = std::clamp(mid - tw * 0.5f, g.left - fs, std::max(g.left - fs, g.right + fs - tw));
         Placed pl{b, x0, x1, -1, lx0, lx0 + tw};
         for (int row = 0; row < 2 && pl.row < 0; ++row) {
             const bool clash = std::any_of(out.begin(), out.end(), [&](const Placed& o) {
@@ -94,7 +99,7 @@ std::vector<Placed> place_bands(const Strip& g) {
 }
 
 void band_tooltip(const Band& b) {
-    ImGui::SetTooltip("%s: %s to %s, %s\nClick to jump there", std::string(b.name).c_str(), format_mhz(b.lo).c_str(),
+    ImGui::SetTooltip("%s: %s to %s, %s\nClick to jump there, double-click to zoom to it", std::string(b.name).c_str(), format_mhz(b.lo).c_str(),
                       format_mhz(b.hi).c_str(), std::string(mode_name(b.mode)).c_str());
 }
 
@@ -105,15 +110,21 @@ float freq_slider_height() {
     return fh * 0.25f + 2.0f * fh * kLabelScale * 1.25f + fh * 0.2f + fh * 0.5f + fh * 0.25f + fh * kLabelScale * 1.3f + fh * 0.2f;
 }
 
-void draw_freq_slider(Settings& s, const Palette& p) {
+void draw_freq_slider(Settings& s, UiState& ui, const Palette& p) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     const float width = ImGui::GetContentRegionAvail().x;
     const float height = freq_slider_height();
-    const Strip g = strip_at(origin, width);
+    s.slider_view = normalize_view(s.slider_view);
+    // The VFO moved somewhere else (a Band button, the Readout, a Bookmark) and left the view: follow it.
+    if (s.vfo_hz != ui.slider_seen_vfo && (s.vfo_hz < s.slider_view.lo || s.vfo_hz > s.slider_view.hi)) {
+        s.slider_view = center_view(s.slider_view, s.vfo_hz);
+    }
+    const Strip g = strip_at(origin, width, s.slider_view);
     const float fs = ImGui::GetFontSize() * kLabelScale;
     const std::vector<Placed> placed = place_bands(g);
 
+    dl->PushClipRect(ImVec2(g.left - ImGui::GetFontSize(), origin.y), ImVec2(g.right + ImGui::GetFontSize() * 0.6f, origin.y + height), true);
     // Track and Band segments.
     dl->AddRectFilled(ImVec2(g.left, g.track_top), ImVec2(g.right, g.track_bot), p.plot_bg, 4.0f);
     // Wide Bands first, so a narrow one inside a wide one (AM Radio inside Shortwave) stays visible.
@@ -124,13 +135,16 @@ void draw_freq_slider(Settings& s, const Palette& p) {
     }
     dl->AddRect(ImVec2(g.left, g.track_top), ImVec2(g.right, g.track_bot), p.border, 4.0f);
 
-    // Ticks.
-    for (const Hz t : slider_ticks()) {
+    // Ticks, as many as fit at the current zoom.
+    const int max_ticks = std::max(2, static_cast<int>((g.right - g.left) / (fs * 6.0f)));
+    for (const Hz t : view_ticks(g.view, max_ticks)) {
         const float x = x_of(g, t);
         dl->AddLine(ImVec2(x, g.track_bot), ImVec2(x, g.tick_top), p.grid_strong);
         const std::string txt = tick_text(t);
         const float tw = ImGui::GetFont()->CalcTextSizeA(fs, 1e9f, 0.0f, txt.c_str()).x;
-        dl->AddText(ImGui::GetFont(), fs, ImVec2(x - tw * 0.5f, g.tick_top), p.axis_text, txt.c_str());
+        // Keep end labels whole inside the strip rather than cut off.
+        const float lx = std::clamp(x - tw * 0.5f, g.left - ImGui::GetFontSize(), g.right + ImGui::GetFontSize() * 0.6f - tw);
+        dl->AddText(ImGui::GetFont(), fs, ImVec2(lx, g.tick_top), p.axis_text, txt.c_str());
     }
 
     // Band names: each is a button that jumps to the Band.
@@ -153,36 +167,79 @@ void draw_freq_slider(Settings& s, const Palette& p) {
         dl->AddLine(ImVec2(mid, y + fs + 2), ImVec2(mid, g.track_top), rgb(pl.band.rgb, 90));
         if (hovered) band_tooltip(pl.band);
         if (clicked) s = with_band(s, pl.band);
+        if (hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) s.slider_view = fit_view(pl.band.lo, pl.band.hi);
     }
 
-    // The track: press or drag to tune; the wheel moves one Step.
+    dl->PopClipRect();
+
+    // The track: press or drag to tune; the wheel zooms; right or middle drag pans.
     ImGui::SetCursorScreenPos(ImVec2(g.left - 6.0f, g.track_top - 4.0f));
-    ImGui::InvisibleButton("##track", ImVec2(g.right - g.left + 12.0f, g.tick_top + fs - g.track_top + 4.0f));
-    const float mx = ImGui::GetIO().MousePos.x;
-    const bool snap = !ImGui::GetIO().KeyShift;  // Shift tunes exactly, off the Step grid
+    ImGui::InvisibleButton("##track", ImVec2(g.right - g.left + 12.0f, g.tick_top + fs - g.track_top + 4.0f),
+                           ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
+    const ImGuiIO& io = ImGui::GetIO();
+    const float mx = io.MousePos.x;
+    const bool snap = !io.KeyShift;  // Shift tunes exactly, off the Step grid
     if (ImGui::IsItemActive()) {
-        const Settings next = tune_anywhere(s, slider_frequency(pos_of(g, mx)), snap);
-        if (next.vfo_hz != s.vfo_hz || next.direct_sampling != s.direct_sampling) s = next;
+        if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            const Settings next = tune_anywhere(s, view_frequency(g.view, pos_of(g, mx)), snap);
+            if (next.vfo_hz != s.vfo_hz || next.direct_sampling != s.direct_sampling) {
+                const SliderView keep = s.slider_view;
+                s = next;
+                s.slider_view = keep;
+            }
+        } else if (io.MouseDelta.x != 0.0f) {  // right or middle drag: pan
+            s.slider_view = pan_view(s.slider_view, -static_cast<double>(io.MouseDelta.x / (g.right - g.left)));
+        }
     }
     if (ImGui::IsItemHovered()) {
+        ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY);
         ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-        const float wheel = ImGui::GetIO().MouseWheel;
-        if (wheel != 0.0f) s = tune_anywhere(s, s.vfo_hz + static_cast<Hz>(wheel) * s.step_hz);
+        if (io.MouseWheel != 0.0f) {
+            s.slider_view = zoom_view(s.slider_view, std::clamp(pos_of(g, mx), 0.0, 1.0), std::pow(0.8, static_cast<double>(io.MouseWheel)));
+        }
         if (!ImGui::IsItemActive()) {
-            const Hz f = slider_frequency(pos_of(g, mx));
+            const Hz f = view_frequency(g.view, pos_of(g, mx));
             const std::optional<Band> b = band_at(f);
-            ImGui::SetTooltip("%s%s%s\nDrag to tune (hold Shift for exact, no Step), wheel for one Step", format_mhz(f).c_str(), b ? "  " : "",
-                              b ? std::string(b->name).c_str() : "");
+            ImGui::SetTooltip("%s%s%s\nDrag to tune (hold Shift for exact, no Step)\nWheel to zoom, right-drag to pan", format_mhz(f).c_str(),
+                              b ? "  " : "", b ? std::string(b->name).c_str() : "");
         }
     }
 
-    // Handle at the VFO Frequency.
+    // Zoom buttons at the right end.
+    {
+        const float fh = ImGui::GetFontSize();
+        const float bw = fh * 3.3f;
+        const float bh = ImGui::GetFrameHeight();
+        const float by = (g.track_top + g.track_bot) * 0.5f - bh * 0.5f;
+        ImGui::SetCursorScreenPos(ImVec2(g.right + fh * 0.9f, by));
+        ImGui::BeginDisabled(s.slider_view == SliderView{});
+        if (ImGui::Button("All##slider_zoom", ImVec2(bw, bh))) s.slider_view = SliderView{};
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Show the whole range");
+        ImGui::SameLine(0, fh * 0.3f);
+        const std::optional<Band> here = band_at(s.vfo_hz);
+        ImGui::BeginDisabled(!here);
+        if (ImGui::Button("Band##slider_zoom", ImVec2(bw, bh)) && here) s.slider_view = fit_view(here->lo, here->hi);
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+            ImGui::SetTooltip("%s", here ? ("Zoom to " + std::string(here->name)).c_str() : "Not in a Band");
+        }
+    }
+
+    // Handle at the VFO Frequency, or an arrow at the edge when it is outside the zoomed view.
     const float hx = x_of(g, s.vfo_hz);
     const float cy = (g.track_top + g.track_bot) * 0.5f;
     const float r = ImGui::GetFontSize() * 0.45f;
-    dl->AddLine(ImVec2(hx, g.track_top - r * 0.6f), ImVec2(hx, g.track_bot + r * 0.6f), p.accent, 2.0f);
-    dl->AddCircleFilled(ImVec2(hx, cy), r, p.accent);
-    dl->AddCircle(ImVec2(hx, cy), r, p.bg, 0, 2.0f);
+    if (hx < g.left - 0.5f || hx > g.right + 0.5f) {
+        const float ex = hx < g.left ? g.left - r : g.right + r;
+        const float dir = hx < g.left ? -1.0f : 1.0f;
+        dl->AddTriangleFilled(ImVec2(ex + dir * r, cy), ImVec2(ex - dir * r * 0.4f, cy - r), ImVec2(ex - dir * r * 0.4f, cy + r), p.accent);
+    } else {
+        dl->AddLine(ImVec2(hx, g.track_top - r * 0.6f), ImVec2(hx, g.track_bot + r * 0.6f), p.accent, 2.0f);
+        dl->AddCircleFilled(ImVec2(hx, cy), r, p.accent);
+        dl->AddCircle(ImVec2(hx, cy), r, p.bg, 0, 2.0f);
+    }
+    ui.slider_seen_vfo = s.vfo_hz;
 
     ImGui::SetCursorScreenPos(origin);
     ImGui::Dummy(ImVec2(width, height));

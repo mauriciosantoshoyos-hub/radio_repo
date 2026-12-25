@@ -60,7 +60,8 @@ One program, `aerial`, written in C++23. Four threads:
 - **Frequency Slider:** a slim strip across the bottom of the window, under the Waterfall, covering the whole range from 0.5 MHz to 1766 MHz on a log scale (each tenfold step is the same width).
   - Bands are colored segments in their chip colors, with their names above; names that would overlap move to a second row or are left out (the segment still shows its name in a tooltip). Ticks at 1, 3, 10, 30, 100, 300 MHz and 1 GHz.
   - A handle marks the VFO Frequency and follows it however it changes.
-  - Press or drag on the track to retune live; the frequency snaps to the Step, counted from the Band's default so channel grids are kept. Below 24 MHz Direct Sampling (Q) switches on; above 28.8 MHz it switches off; in between it stays as it is. Mouse wheel over the track moves one Step. Clicking a Band name does the same as its chip.
+  - Press or drag on the track to retune live; the frequency snaps to the Step, counted from the Band's default so channel grids are kept. Below 24 MHz Direct Sampling (Q) switches on; above 28.8 MHz it switches off; in between it stays as it is. Clicking a Band name does the same as its chip.
+  - **Zoom:** the mouse wheel over the track zooms in or out around the mouse, down to 2 MHz wide; a right or middle drag pans. **All** at the right end shows the whole range again, **Band** zooms to the Band the VFO is in, and double-clicking a Band name zooms to that Band. Ticks adapt: 1-3-10 steps across decades, then 1-2-5, then evenly spaced round numbers. When the VFO changes elsewhere and leaves the view, the view moves to keep it in the middle; while it is outside (after a pan) an arrow at the edge points to it. The zoom is saved.
   - Hovering shows the frequency and Band under the mouse.
 
 ### 5.3 Gain and Device settings
@@ -228,6 +229,7 @@ All under XDG paths:
 | `theme` | "dark" | light, dark |
 | `font_size_pt` | 11 | 7–24 |
 | `sidebar_px` | 340 | 240–700 (unscaled pixels) |
+| `slider_low_hz`, `slider_high_hz` | 500000, 1766000000 | the Frequency Slider's zoom; each in the tuning range, at least 2 MHz apart, else both fall back |
 | `recordings_dir` | "~/aerial-recordings" | |
 | `audio_output` | "" | a sink name; "" = System default |
 | `scan_dwell_ms`, `scan_hang_ms` | 150, 2000 | 50–5000, 0–30000 |
@@ -268,6 +270,7 @@ Pure core, run with `ctest`. Every edge case named above has a test:
 - **Frequency:** parse every Go-to form, units and spaces, bare kHz rule, bad input, out of range, Direct Sampling range; format groups; digit step with carry/borrow and clamping.
 - **Bands:** lookup at edges, outside all Bands, every Band's default inside itself; AM Radio turns Direct Sampling on with AM and 10 kHz steps, FM Radio turns it off with WFM and 200 kHz steps.
 - **Shift tuning:** without Shift a click snaps to the Step, with Shift it lands on the exact frequency, on the Spectrum and the Frequency Slider (Direct Sampling still switches).
+- **Slider zoom:** the whole view matches the unzoomed mapping, zoom keeps the frequency under the mouse, stops at 2 MHz and at the ends, panning stops at the ends, fit a Band (a narrow one gets the narrowest view), center on a frequency, ticks fit the zoom; the zoom round-trips through settings and a bad one falls back.
 - **Frequency Slider:** ends map to 0 and 1 and outside clamps, position↔frequency round trip and order, equal width per tenfold step, snapping from an anchor (FM stays on odd tenths), the tick list, tuning anywhere switches Direct Sampling on below 24 MHz, off above 28.8 MHz and keeps it in between.
 - **Retune rule:** inside 90% moves only the VFO; outside recenters.
 - **FFT:** impulse, single tone lands in the right bin, Parseval, power-of-two check.

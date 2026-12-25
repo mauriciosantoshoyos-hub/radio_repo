@@ -58,6 +58,7 @@ struct Settings {
     Theme theme = Theme::Dark;
     int font_size_pt = kFontDefaultPt;
     int sidebar_px = 340;
+    SliderView slider_view;  ///< the Frequency Slider's zoom, kept across launches
     std::string recordings_dir = kDefaultRecordingsDir;
     std::string audio_output;  ///< sound output (PulseAudio sink name); "" = System default
     int scan_dwell_ms = 150;
