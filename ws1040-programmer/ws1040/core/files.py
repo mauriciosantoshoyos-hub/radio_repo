@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from enum import Enum
 
@@ -78,3 +79,31 @@ def stamped_name(now: datetime, name: str, taken: frozenset[str] = frozenset()) 
         candidate = f"{stamp}-{n}-{name}"
         n += 1
     return candidate
+
+
+# A timestamp-first prefix as stamped_name writes it, with or without a clash number.
+_STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{6}(?:-\d+)?-")
+
+
+def restamped_name(now: datetime, name: str) -> str:
+    """Return a name with a fresh timestamp in front, replacing an old one if present.
+
+    Used to suggest a name in save dialogs, so a second export or Save as of
+    "2026-12-24T080000-channels.csv" becomes "<now>-channels.csv", not a double stamp.
+
+    Args:
+        now: The local time to stamp.
+        name: The plain or already-stamped name, such as "channels.csv".
+    """
+    return stamped_name(now, _STAMP.sub("", name, count=1))
+
+
+def safe_name_part(text: str, fallback: str) -> str:
+    """Return text made safe to use inside a file name: letters, digits and dashes.
+
+    Args:
+        text: Free text such as a trunking system's name.
+        fallback: What to use when nothing usable is left.
+    """
+    part = re.sub(r"[^A-Za-z0-9]+", "-", text).strip("-").lower()
+    return part or fallback

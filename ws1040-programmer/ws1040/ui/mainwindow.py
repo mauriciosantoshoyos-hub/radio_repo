@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
 from ws1040 import __version__
 from ws1040.core import history as hist
 from ws1040.core.defaults import factory_image
-from ws1040.core.files import FileFormat, decode_file, encode_file, format_for_name
+from ws1040.core.files import FileFormat, decode_file, encode_file, format_for_name, restamped_name
 from ws1040.core.image import OBJECT_COUNT, checksum_ok, with_checksum
 from ws1040.core.objects import used_slots
 from ws1040.core.result import Err
@@ -504,7 +504,7 @@ class MainWindow(QMainWindow):
     def save_as(self) -> None:
         """Save to a new file; .bin saves the PSREdit500 layout."""
         start = Path(str(self.settings.value("last_dir", str(Path.home()))))
-        suggested = self.path.name if self.path else "ws1040.img"
+        suggested = restamped_name(datetime.now(), self.path.name if self.path else "ws1040.img")
         name, _ = QFileDialog.getSaveFileName(
             self, "Save memory file", str(start / suggested),
             "Memory image (*.img);;PSREdit500 file (*.bin)",

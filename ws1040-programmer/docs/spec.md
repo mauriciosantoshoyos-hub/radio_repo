@@ -78,7 +78,7 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 ### 5.4 Files
 
 - **Open** accepts a plain Image (65,408 bytes, `.img`), a PSREdit500 file (the raw Block stream, 67,452 bytes, `.bin`) and a saved V-Scanner Folder (64,781 bytes). The size decides.
-- **Save** keeps the format the file was opened in; **Save as** picks by extension (`.bin` = PSREdit500 layout, anything else `.img`). Saves are atomic (`QSaveFile`).
+- **Save** keeps the format the file was opened in, under its own name; **Save as** suggests a timestamp-first name (`<timestamp>-ws1040.img`, or the open file's name with a fresh stamp in place of any old one) and picks the format by extension (`.bin` = PSREdit500 layout, anything else `.img`). Saves are atomic (`QSaveFile`).
 - **New memory** builds a factory default Image from the documented defaults (welcome "Whistler / WS1040 / Whistler Group", signal bars 190-320, empty Object Table, valid Checksum).
 - A file path on the command line opens that file.
 
@@ -133,6 +133,7 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 ### 5.12 CSV
 
 - Channels: `Name, Frequency, Mode, Squelch, Tone/code, Scan lists, Priority, Lockout, Delay, Delay time, Attenuator, AudioBoost, Alarm, LED color`. Talkgroups: `Name, ID, Type, Scan lists, Priority, Lockout, Delay, Delay time, AudioBoost, Alarm, LED color`.
+- **Export names:** the save dialog suggests a timestamp-first name in the folder last used, so one click saves: `<timestamp>-ws1040-channels.csv`, and `<timestamp>-ws1040-talkgroups-<system>.csv` (system name in lower case, letters, digits and dashes). The name can still be changed.
 - Import needs a header row. Only Name and Frequency (or Name and ID) are required. Blank cells keep defaults. Bad rows are skipped and listed by row number; good rows are added.
 
 ### 5.13 V-Scanner page
@@ -192,6 +193,7 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 | Settings | `$XDG_CONFIG_HOME/ws1040-programmer/ws1040-programmer.ini` | Qt INI: `theme` (`light`/`dark`), `font_pt`, `port`, `last_dir`, `page`, `geometry`, `learn_offered`, `learn_done`, `learn_current` |
 | Backups | `$XDG_DATA_HOME/ws1040-programmer/backups/<timestamp>-ws1040-backup.img` | plain 65,408-byte Image |
 | Logs | `$XDG_STATE_HOME/ws1040-programmer/ws1040-programmer.log` | JSON lines |
+| Exports and saves | wherever the user picks; suggested `<timestamp>-ws1040-channels.csv`, `<timestamp>-ws1040-talkgroups-<system>.csv`, `<timestamp>-ws1040.img`, `<timestamp>-ws1040-<lesson>.html`, `<timestamp>-ws1040-vscanner-NN.img` | CSV, Image or PSREdit500 `.bin`, HTML |
 | Theme arrows | `$XDG_CACHE_HOME/ws1040-programmer/arrows-<theme>/` | two small SVGs |
 
 Timestamps are local time, `YYYY-MM-DDTHHMMSS`; a clash in the same second adds `-2`, `-3` after the stamp. Backups are never deleted by the app.
@@ -209,7 +211,8 @@ Timestamps are local time, `YYYY-MM-DDTHHMMSS`; a clash in the same second adds 
 `pytest` with a simulated scanner (`tests/fake_scanner.py`) built from the protocol notes, plus `mypy --strict`.
 
 - **Wire:** documented command bytes, Block check, stream round trip (property test), leading noise, bad check, short stream, reply finding with bad frames.
-- **Image and files:** Checksum rule on the default Image, size and signature errors, `.bin` round trip, timestamp names and clashes.
+- **Image and files:** Checksum rule on the default Image, size and signature errors, `.bin` round trip, timestamp names and clashes, a fresh stamp replacing an old one, safe name parts.
+- **Export names (window):** Channel and Talkgroup CSV exports suggest timestamp-first names, save there, and remember the folder.
 - **Settings:** defaults read back, flags and bit groups keep neighbors, inverted flag, range and text errors, Lockouts packed ascending and capped, SAME alert bits (Siren 4 = `0x0A`), LED presets, frequency parsing (step, range, cellular block).
 - **Objects:** new Channel bytes and slot, deleted slot reused and zeroed, Motorola 10-slot chain from the top, EDACS 4-slot chain, LCN straddling two slots, Talkgroup record and System delete, Duplicate zeroes hits, type change across families both ways, Searches and Sweepers, Scan List bits, Talkgroup ID formats round trip, Wildcard, squelch codes, Checks, Hit Counts left out of verify, Channel and Talkgroup CSV.
 - **Start script:** run by hand with stand-ins for `guix` and the app: inside a checkout (pull, build, start with an argument) and from elsewhere (fresh clone, build, start). Not yet run with real Guix.

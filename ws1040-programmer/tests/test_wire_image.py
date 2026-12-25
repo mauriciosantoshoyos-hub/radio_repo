@@ -91,3 +91,14 @@ def test_stamped_names() -> None:
     assert files.stamped_name(now, "x.img") == "2026-12-25T093000-x.img"
     taken = frozenset({"2026-12-25T093000-x.img", "2026-12-25T093000-2-x.img"})
     assert files.stamped_name(now, "x.img", taken) == "2026-12-25T093000-3-x.img"
+
+
+def test_restamped_names_replace_an_old_stamp() -> None:
+    from datetime import datetime
+
+    now = datetime(2026, 12, 25, 13, 6, 45)
+    assert files.restamped_name(now, "channels.csv") == "2026-12-25T130645-channels.csv"
+    assert files.restamped_name(now, "2026-12-24T080000-channels.csv") == "2026-12-25T130645-channels.csv"
+    assert files.restamped_name(now, "2026-12-24T080000-2-my scanner.img") == "2026-12-25T130645-my scanner.img"
+    assert files.safe_name_part("  PSIC P25 ", "system") == "psic-p25"
+    assert files.safe_name_part("///", "system") == "system"

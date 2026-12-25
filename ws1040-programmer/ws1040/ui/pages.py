@@ -6,7 +6,10 @@ image; the window keeps the history and refreshes every page.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from datetime import datetime
+from pathlib import Path
+
+from PySide6.QtCore import QSettings, Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -37,6 +40,7 @@ from PySide6.QtWidgets import (
 from ws1040.core import csvio, general
 from ws1040.core import objects as o
 from ws1040.core import tables as t
+from ws1040.core.files import restamped_name, safe_name_part
 from ws1040.core.fields import Field, FieldValue, by_key, read_field, write_field
 from ws1040.core.freq import parse_mhz, units_to_mhz
 from ws1040.core.image import OBJECT_COUNT, checksum_ok
@@ -306,10 +310,13 @@ class ChannelsPage(EditorPage):
 
     def _export(self) -> None:
         """Save every channel to a spreadsheet."""
-        path, _ = QFileDialog.getSaveFileName(self, "Export channels", "channels.csv", "CSV files (*.csv)")
+        default = restamped_name(datetime.now(), "ws1040-channels.csv")
+        path, _ = QFileDialog.getSaveFileName(self, "Export channels", _in_last_dir(default),
+                                              "CSV files (*.csv)")
         if path:
             with open(path, "w", encoding="utf-8", newline="") as handle:
                 handle.write(csvio.export_channels(self.image))
+            _remember_dir(path)
 
 
 class SearchesPage(EditorPage):
@@ -555,10 +562,38 @@ class TrunkingPage(Page):
         system = self.system()
         if system is None:
             return
-        path, _ = QFileDialog.getSaveFileName(self, "Export talkgroups", "talkgroups.csv", "CSV files (*.csv)")
+        label = safe_name_part(system.stream[2:18].decode("ascii", "replace"), "system")
+        default = restamped_name(datetime.now(), f"ws1040-talkgroups-{label}.csv")
+        path, _ = QFileDialog.getSaveFileName(self, "Export talkgroups", _in_last_dir(default),
+                                              "CSV files (*.csv)")
         if path:
             with open(path, "w", encoding="utf-8", newline="") as handle:
                 handle.write(csvio.export_talkgroups(self.image, system, self._fmt))
+            _remember_dir(path)
+
+
+def _app_settings() -> QSettings:
+    """Return the app's remembered choices (the same store app.py opens)."""
+    return QSettings(QSettings.Format.IniFormat, QSettings.Scope.UserScope,
+                     "ws1040-programmer", "ws1040-programmer")
+
+
+def _in_last_dir(name: str) -> str:
+    """Return the path to suggest in a save dialog: the folder the app last used, plus a name.
+
+    Args:
+        name: The file name to suggest, such as "2026-12-25T130645-ws1040-channels.csv".
+    """
+    return str(Path(str(_app_settings().value("last_dir", str(Path.home())))) / name)
+
+
+def _remember_dir(path: str) -> None:
+    """Remember the folder of a file the user just saved, for the next dialog.
+
+    Args:
+        path: The saved file's path.
+    """
+    _app_settings().setValue("last_dir", str(Path(path).parent))
 
 
 def _scrolled(widget: QWidget) -> QScrollArea:

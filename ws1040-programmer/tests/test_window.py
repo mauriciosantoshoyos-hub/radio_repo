@@ -79,3 +79,36 @@ def test_live_panel_lists_channels(window: MainWindow) -> None:
     assert window.panel.channels.count() == 1
     assert not window.panel.running()
     assert all(not b.isEnabled() for b in window.panel.buttons)
+
+
+def test_exports_suggest_timestamp_first_names(window: MainWindow, tmp_path: Path,
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    import re
+    from ws1040.ui import pages
+
+    QtCore.QSettings.setPath(QtCore.QSettings.Format.IniFormat, QtCore.QSettings.Scope.UserScope,
+                             str(tmp_path / "conf"))
+    made = o.new_channel(window.history.present, "Fire", 247_088)
+    assert not isinstance(made, Err)
+    window.apply_edit(made[0])
+    system = o.new_system(window.history.present, 1, "PSIC P25")
+    assert not isinstance(system, Err)
+    window.apply_edit(system[0])
+    asked: list[str] = []
+
+    def fake_save(parent: object, title: str, suggested: str, filters: str) -> tuple[str, str]:
+        asked.append(suggested)
+        return str(tmp_path / Path(suggested).name), filters
+
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", fake_save)
+    channels = next(p for p in window.pages if isinstance(p, pages.ChannelsPage))
+    trunking = next(p for p in window.pages if isinstance(p, pages.TrunkingPage))
+    window.nav.setCurrentRow(window.pages.index(channels))
+    channels._export()
+    window.nav.setCurrentRow(window.pages.index(trunking))
+    trunking._export()
+    stamp = r"\d{4}-\d{2}-\d{2}T\d{6}-"
+    assert re.fullmatch(stamp + "ws1040-channels.csv", Path(asked[0]).name)
+    assert re.fullmatch(stamp + "ws1040-talkgroups-[a-z0-9-]+.csv", Path(asked[1]).name)
+    assert all((tmp_path / Path(a).name).exists() for a in asked)
+    assert Path(asked[1]).parent == tmp_path  # the folder of the last export is remembered
