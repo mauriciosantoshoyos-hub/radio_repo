@@ -130,6 +130,8 @@ class OverviewPage(Page):
     """A summary of what is programmed, with the scanner's welcome screen."""
 
     action = Signal(str)
+    learn = Signal()
+    dismiss_learn = Signal()
 
     def __init__(self, lcd: str, ink: str) -> None:
         """Build the cards, screen and quick actions.
@@ -139,6 +141,22 @@ class OverviewPage(Page):
             ink: Screen character color.
         """
         super().__init__("Overview", "Everything programmed in the open memory, at a glance.")
+        self.offer = QGroupBox("New to scanners?")
+        offer_row = QHBoxLayout(self.offer)
+        offer_text = QLabel(
+            "The built-in guide explains frequencies, trunking and every button on the WS1040, "
+            "with step-by-step practice. You can always open it later from Help or the Learn page."
+        )
+        offer_text.setWordWrap(True)
+        open_guide = QPushButton("Open the guide")
+        open_guide.setObjectName("primary")
+        open_guide.clicked.connect(self.learn.emit)
+        not_now = QPushButton("Not now")
+        not_now.clicked.connect(self._dismiss)
+        offer_row.addWidget(offer_text, 1)
+        offer_row.addWidget(open_guide)
+        offer_row.addWidget(not_now)
+        self.box.addWidget(self.offer)
         top = QHBoxLayout()
         self.lcd_view = LcdScreen(lcd, ink)
         top.addWidget(self.lcd_view, 2)
@@ -185,6 +203,19 @@ class OverviewPage(Page):
         c.addWidget(self.problems)
         self.box.addWidget(checks)
         self.box.addStretch(1)
+
+    def show_offer(self, visible: bool) -> None:
+        """Show or hide the first-run guide offer.
+
+        Args:
+            visible: True to show it.
+        """
+        self.offer.setVisible(visible)
+
+    def _dismiss(self) -> None:
+        """Hide the offer and remember that."""
+        self.offer.hide()
+        self.dismiss_learn.emit()
 
     def refresh(self, image: bytes) -> None:
         """Count what the image holds and check it."""

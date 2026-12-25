@@ -4,6 +4,8 @@ Read, edit and write a Whistler WS1040 scanner's programming on Linux. What it d
 
 ![Overview](docs/images/overview-light.png)
 
+New to scanners? Open the **Learn** page (or press F1) for a guided tour of radio basics, every button on the WS1040, and practice exercises.
+
 Not yet tried on a real scanner. Every write saves a backup first, in `~/.local/share/ws1040-programmer/backups/`.
 
 ## Start (Guix, one step)

@@ -10,3 +10,8 @@
 
 - Added 5.15 Start script and its row in Architecture, at M's ask (voice call): one script that pulls the repo, builds with Guix and starts the app.
 - Decided: default checkout `~/src/packet_wrangler`; a failed pull is not fatal.
+
+## 2026-12-25: v1.2, built-in guide
+
+- Added 5.17 Learn and the first-run offer in 5.16, at M's ask (voice call): a beginner tutorial with a hardware guide, step-by-step tasks, practice and a key card.
+- Decided: Learn is a page (not a separate window); the first-run offer is a dismissible card, not a pop-up.

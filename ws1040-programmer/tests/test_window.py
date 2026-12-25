@@ -56,3 +56,16 @@ def test_theme_and_font_remembered(window: MainWindow) -> None:
     assert int(str(window.settings.value("font_pt"))) == 24
     window.set_font(window.font_pt - 1)
     assert window.font_pt == 23
+
+
+def test_learn_page_links_and_progress(window: MainWindow) -> None:
+    window.open_lesson("stlucie")
+    assert window.stack.currentWidget() is window.learn
+    window.learn._link(QtCore.QUrl("app:channels"))
+    assert window.nav.currentRow() == [k for _, k in __import__("ws1040.ui.mainwindow", fromlist=["NAV"]).NAV].index("channels")
+    window.learn.show_lesson("tour")
+    window.learn._part("L/O")
+    assert "permanently" in window.learn.part_text.toPlainText()
+    window.learn._toggle_done()
+    assert "tour" in str(window.settings.value("learn_done"))
+    assert window.settings.value("learn_offered") in (True, "true")

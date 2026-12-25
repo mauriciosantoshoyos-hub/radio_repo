@@ -42,7 +42,7 @@ from ws1040.core.objects import used_slots
 from ws1040.core.result import Err
 from ws1040.shell import transfer
 from ws1040.shell.serialport import Port, list_ports
-from ws1040.ui import device, pages, theme
+from ws1040.ui import device, learnpage, pages, theme
 
 NAV = (
     ("◉  Overview", "overview"),
@@ -56,6 +56,7 @@ NAV = (
     ("⋯  Advanced", "advanced"),
     ("▣  Remote", "remote"),
     ("▤  V-Scanner", "vscanner"),
+    ("✎  Learn", "learn"),
 )
 
 
@@ -84,6 +85,7 @@ def qt_palette(p: theme.Palette) -> QPalette:
         (role.Text, p.text), (role.WindowText, p.text), (role.Button, p.panel), (role.ButtonText, p.text),
         (role.Highlight, p.accent), (role.HighlightedText, p.accent_text), (role.ToolTipBase, p.panel),
         (role.ToolTipText, p.text), (role.PlaceholderText, p.muted), (role.Mid, p.border),
+        (role.Link, p.accent), (role.LinkVisited, p.accent),
     ):
         out.setColor(r, QColor(color))
     return out
@@ -116,6 +118,11 @@ class MainWindow(QMainWindow):
         self.remote = device.RemotePage(self.port, palette.lcd, palette.lcd_text)
         self.vscanner = device.VScannerPage(self.port, lambda: self.history.present, self.run_job)
         self.vscanner.load_image.connect(lambda img: self._adopt(img, None, FileFormat.IMAGE, "folder"))
+        self.learn = learnpage.LearnPage(settings, palette)
+        self.learn.open_page.connect(self.go_to)
+        self.overview.learn.connect(lambda: self.open_lesson("welcome"))
+        self.overview.dismiss_learn.connect(lambda: settings.setValue("learn_offered", True))
+        self.overview.show_offer(str(settings.value("learn_offered", "false")).lower() != "true")
         self.pages: list[pages.Page] = [
             self.overview,
             pages.ChannelsPage(),
@@ -128,6 +135,7 @@ class MainWindow(QMainWindow):
             pages.AdvancedPage(),
             self.remote,
             self.vscanner,
+            self.learn,
         ]
         self.stack = QStackedWidget()
         for page in self.pages:
@@ -179,6 +187,29 @@ class MainWindow(QMainWindow):
         self.nav.setCurrentRow(int(str(settings.value("page", 0))))
         self._refresh_all()
 
+    # ---- navigation -------------------------------------------------------------
+
+    def go_to(self, key: str) -> None:
+        """Show a page by its navigation key.
+
+        Args:
+            key: A key from NAV, such as "channels".
+        """
+        keys = [k for _, k in NAV]
+        if key in keys:
+            self.nav.setCurrentRow(keys.index(key))
+
+    def open_lesson(self, key: str) -> None:
+        """Open the Learn page at a lesson; opening it counts as the first-run offer taken.
+
+        Args:
+            key: Lesson key.
+        """
+        self.settings.setValue("learn_offered", True)
+        self.overview.show_offer(False)
+        self.go_to("learn")
+        self.learn.show_lesson(key)
+
     # ---- building ----------------------------------------------------------------
 
     def _act(self, text: str, slot: Callable[[], None], shortcut: QKeySequence | str | None = None) -> QAction:
@@ -217,6 +248,9 @@ class MainWindow(QMainWindow):
         for a in (self.a_light, self.a_dark):
             a.setCheckable(True)
         self.a_about = self._act("About", self.about)
+        self.a_learn = self._act("Learn: guide and tutorials", lambda: self.open_lesson(self.learn.current), "F1")
+        self.a_keycard = self._act("Key quick reference", lambda: self.open_lesson("keycard"))
+        self.a_tour = self._act("Tour of the scanner's buttons", lambda: self.open_lesson("tour"))
         self.a_cable = self._act("Cable and connection help", self.cable_help)
 
     def _build_toolbar(self) -> None:
@@ -287,6 +321,10 @@ class MainWindow(QMainWindow):
         v.addAction(self.a_light)
         v.addAction(self.a_dark)
         h = m.addMenu("&Help")
+        h.addAction(self.a_learn)
+        h.addAction(self.a_tour)
+        h.addAction(self.a_keycard)
+        h.addSeparator()
         h.addAction(self.a_cable)
         h.addAction(self.a_about)
 
@@ -311,6 +349,7 @@ class MainWindow(QMainWindow):
             app.setStyleSheet(theme.style_sheet(palette, self.font_pt, arrows.as_posix()))
         for screen in (self.overview.lcd_view, self.remote.lcd_view):
             screen.set_colors(palette.lcd, palette.lcd_text)
+        self.learn.set_palette(palette)
         self.a_light.setChecked(palette.name == "light")
         self.a_dark.setChecked(palette.name == "dark")
         self.light_btn.setChecked(palette.name == "light")

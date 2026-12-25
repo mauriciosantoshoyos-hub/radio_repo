@@ -1,4 +1,4 @@
-# WS1040 Programmer: Spec v1.1
+# WS1040 Programmer: Spec v1.2
 
 ## 1. Goal
 
@@ -39,6 +39,7 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 | Core (pure) | `ws1040/core/*.py` | Memory Image codec, Checksum, Fields, Objects, CSV, files, Undo history, remote and V-Scanner byte formats. No I/O. |
 | Shell | `ws1040/shell/serialport.py`, `transfer.py`, `logs.py` | Serial port (termios, no extra library), Read, Write and Safe Write, Remote Control polling, V-Scanner commands, logging. |
 | Window | `ws1040/ui/*.py` | Pages, Field Forms, themes, worker threads. |
+| Learn content | `ws1040/learn/*.py` | Lessons, glossary, the hardware table (pure data). |
 | Start script | `start.scm` | Clone or pull the repo, build with Guix, start the app (5.15). |
 
 - The code follows the **coding-style** skill (functional core, thin shell, immutable `bytes` images, errors as `Err` values, `mypy --strict`), the **logging** skill and the **pyside-app** skill. Install and packaging follow the **guix** skill.
@@ -160,12 +161,24 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 ### 5.16 First launch
 
 - Opens on the Overview with a New memory (nothing written anywhere). The port picker shows what it finds, or `/dev/ttyUSB0`.
+- The Overview shows a "New to scanners?" card with **Open the guide** and **Not now**. Either choice hides it for good (`learn_offered`); the guide stays one click away on the Learn page and in Help.
+
+### 5.17 Learn (built-in guide)
+
+- A **Learn** page, Help → "Learn: guide and tutorials" (F1), "Tour of the scanner's buttons" and "Key quick reference".
+- 41 Lessons in 7 groups: Start here, Radio basics, Your WS1040 (hardware), On the scanner step by step, Using this app, Practice (6 exercises), Reference (key card, glossary). Plain words, written for someone new to radio.
+- Lessons link to app pages (`app:<page>`) and to each other (`lesson:<key>`). Web links open in the browser.
+- **Hardware drawing:** a simplified front view of the WS1040 drawn from a data table (`ws1040/learn/hardware.py`). Clicking a knob, key or jack explains it, with its FUNC job. Positions are approximate and say so; names and functions come from the WS1040 manual. Where the manual is silent (the backlight key's printed label, how to turn off) the text says so.
+- **Progress:** Mark as done puts a check by the lesson; remembered in `learn_done`. The last lesson open is remembered in `learn_current`.
+- **Save as HTML** saves the open lesson (the key card prints well) with a timestamp-first name.
+- Lesson text follows the Light/Dark theme and the A−/A+ text size.
+- Facts kept to the WS1040's real abilities: P25 Phase I yes; P25 Phase II, DMR, NXDN and encryption no.
 
 ## 6. Settings and saved files
 
 | What | Where | Format |
 |---|---|---|
-| Settings | `$XDG_CONFIG_HOME/ws1040-programmer/ws1040-programmer.ini` | Qt INI: `theme` (`light`/`dark`), `font_pt`, `port`, `last_dir`, `page`, `geometry` |
+| Settings | `$XDG_CONFIG_HOME/ws1040-programmer/ws1040-programmer.ini` | Qt INI: `theme` (`light`/`dark`), `font_pt`, `port`, `last_dir`, `page`, `geometry`, `learn_offered`, `learn_done`, `learn_current` |
 | Backups | `$XDG_DATA_HOME/ws1040-programmer/backups/<timestamp>-ws1040-backup.img` | plain 65,408-byte Image |
 | Logs | `$XDG_STATE_HOME/ws1040-programmer/ws1040-programmer.log` | JSON lines |
 | Theme arrows | `$XDG_CACHE_HOME/ws1040-programmer/arrows-<theme>/` | two small SVGs |
@@ -190,6 +203,7 @@ Timestamps are local time, `YYYY-MM-DDTHHMMSS`; a clash in the same second adds 
 - **Objects:** new Channel bytes and slot, deleted slot reused and zeroed, Motorola 10-slot chain from the top, EDACS 4-slot chain, LCN straddling two slots, Talkgroup record and System delete, Duplicate zeroes hits, type change across families both ways, Searches and Sweepers, Scan List bits, Talkgroup ID formats round trip, Wildcard, squelch codes, Checks, Hit Counts left out of verify, Channel and Talkgroup CSV.
 - **Start script:** run by hand with stand-ins for `guix` and the app: inside a checkout (pull, build, start with an argument) and from elsewhere (fresh clone, build, start). Not yet run with real Guix.
 - **Transfers:** Read, silent scanner, Safe Write backs up then verifies, never writes without a Backup, reports a mismatch, refuses a bad Checksum, Remote Control status/screen/keys, V-Scanner list/store/read/erase without touching main memory.
+- **Learn:** lesson keys unique; every link goes to a real page or lesson; pages match the navigation; required topics present; at least 5 exercises; every drawn key is a real remote key; parts inside the drawing and not overlapping; clicking a part's center finds it; the key card lists every part; progress round trip; window test opens a lesson, follows a link, marks done.
 - **History and logs:** undo/redo/dirty, cleanup plan by age, count and folder size, JSON line format.
 
 ## 9. Milestones
@@ -233,6 +247,7 @@ None right now.
 - **History:** the undo and redo list of Images.
 - **Image:** the 65,408-byte memory, as read from the scanner.
 - **Job:** one piece of scanner work on a worker thread.
+- **Lesson:** one page of the built-in guide.
 - **LCN:** a trunking System's channel number with its frequency (32 per System).
 - **Lockout (Search Lockout):** a frequency that Searches skip (up to 250).
 - **Object:** anything programmed in the Object area: Channel, System, Talkgroup, Search, Sweeper.
