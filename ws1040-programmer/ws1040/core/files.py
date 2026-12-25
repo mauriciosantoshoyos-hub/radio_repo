@@ -1,0 +1,80 @@
+"""Memory files: plain images (.img) and PSREdit500 block streams (.bin) (see spec: Files)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import Enum
+
+from ws1040.core.image import IMAGE_SIZE, validate_image
+from ws1040.core.result import Err, Result
+from ws1040.core.vscanner import FOLDER_LEN, folder_to_image
+from ws1040.core.wire import STREAM_SIZE, image_to_stream, stream_to_image
+
+
+class FileFormat(Enum):
+    """How an image is laid out in a file."""
+
+    IMAGE = "img"  # the 65,408 bytes as they are
+    STREAM = "bin"  # 511 framed blocks, as PSREdit500 saves
+
+
+def decode_file(raw: bytes) -> Result[tuple[bytes, FileFormat]]:
+    """Return the image held in a file's bytes and the format it was in.
+
+    Args:
+        raw: The whole file. Its size decides the format: 65,408 bytes is a plain
+            image, 67,452 a block stream, 64,781 a saved V-Scanner folder.
+    """
+    if len(raw) == IMAGE_SIZE:
+        image = validate_image(raw)
+        return image if isinstance(image, Err) else (image, FileFormat.IMAGE)
+    if len(raw) == STREAM_SIZE:
+        image = stream_to_image(raw)
+        return image if isinstance(image, Err) else (image, FileFormat.STREAM)
+    if len(raw) == FOLDER_LEN:
+        image = folder_to_image(raw)
+        return image if isinstance(image, Err) else (image, FileFormat.IMAGE)
+    return Err(
+        "unknown_file",
+        f"This file is {len(raw):,} bytes. Expected a {IMAGE_SIZE:,}-byte image "
+        f"or a {STREAM_SIZE:,}-byte PSREdit500 .bin file.",
+    )
+
+
+def encode_file(image: bytes, fmt: FileFormat) -> bytes:
+    """Return the bytes to save for an image.
+
+    Args:
+        image: A whole image.
+        fmt: The layout wanted.
+    """
+    return image_to_stream(image) if fmt is FileFormat.STREAM else image
+
+
+def format_for_name(name: str) -> FileFormat:
+    """Return the format a file name asks for (.bin means a block stream).
+
+    Args:
+        name: A file name or path.
+    """
+    return FileFormat.STREAM if name.lower().endswith(".bin") else FileFormat.IMAGE
+
+
+def stamped_name(now: datetime, name: str, taken: frozenset[str] = frozenset()) -> str:
+    """Return a file name that leads with an ISO 8601 basic local timestamp.
+
+    Args:
+        now: The local time to stamp.
+        name: What follows the stamp, such as "ws1040-backup.img".
+        taken: Names already in the folder; a clash adds -2, -3 after the stamp.
+
+    Returns:
+        A name like "2026-12-25T093000-ws1040-backup.img".
+    """
+    stamp = now.strftime("%Y-%m-%dT%H%M%S")
+    candidate = f"{stamp}-{name}"
+    n = 2
+    while candidate in taken:
+        candidate = f"{stamp}-{n}-{name}"
+        n += 1
+    return candidate
