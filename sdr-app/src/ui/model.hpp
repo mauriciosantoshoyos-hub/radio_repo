@@ -54,6 +54,7 @@ struct UiState {
     Hz drag_start_bw = 0;
     View drag_start_view;
     bool request_auto_range = false;
+    bool open_all_cards = false;   ///< the --check-ids run opens every card so all its widgets are checked
 };
 
 /// Requests that need the shell (they touch the Engine, files or the Scanner).

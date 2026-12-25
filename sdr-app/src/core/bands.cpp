@@ -6,11 +6,12 @@ namespace aerial {
 
 namespace {
 
-constexpr std::array<Band, 13> kBands{{
+constexpr std::array<Band, 14> kBands{{
+    {"AM Radio", 530'000, 1'700'000, 1'000'000, Mode::AM, 10'000, 10'000, 0x5C6BC0, true},
     {"Shortwave", 500'000, 24'000'000, 9'650'000, Mode::AM, 8'000, 5'000, 0x8D6E63, true},
     {"CB", 26'965'000, 27'405'000, 27'185'000, Mode::AM, 8'000, 10'000, 0xA1887F, false},
     {"10 m Ham", 28'000'000, 29'700'000, 28'400'000, Mode::USB, 2'800, 100, 0xFF7043, false},
-    {"FM Broadcast", 87'500'000, 108'000'000, 100'100'000, Mode::WFM, 200'000, 100'000, 0xE91E63, false},
+    {"FM Radio", 87'500'000, 108'000'000, 100'100'000, Mode::WFM, 200'000, 200'000, 0xE91E63, false},
     {"Air", 118'000'000, 137'000'000, 119'100'000, Mode::AM, 8'000, 25'000, 0x42A5F5, false},
     {"2 m Ham", 144'000'000, 148'000'000, 146'520'000, Mode::NFM, 12'500, 5'000, 0x66BB6A, false},
     {"MURS", 151'820'000, 154'600'000, 151'880'000, Mode::NFM, 11'250, 5'000, 0x9CCC65, false},

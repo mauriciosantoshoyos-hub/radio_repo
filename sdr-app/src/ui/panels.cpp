@@ -8,6 +8,7 @@
 
 #include "bands.hpp"
 #include "freq.hpp"
+#include "freqslider.hpp"
 #include "modes.hpp"
 #include "outputs.hpp"
 #include "rds.hpp"
@@ -311,15 +312,7 @@ void bands_card(Settings& s, const Palette& p) {
     int col_i = 0;
     for (const Band& b : all_bands()) {
         const bool here = s.vfo_hz >= b.lo && s.vfo_hz <= b.hi;
-        if (chip(std::string(b.name).c_str(), here, rgb(b.rgb), p, w)) {
-            Settings t = s;
-            if (b.needs_direct_sampling && t.direct_sampling == DirectSampling::Off) t = with_direct_sampling(t, DirectSampling::Q);
-            if (!b.needs_direct_sampling && t.direct_sampling != DirectSampling::Off) t = with_direct_sampling(t, DirectSampling::Off);
-            t = with_mode(t, b.mode);
-            t.bandwidth_hz = clamp_bandwidth(b.mode, b.bandwidth);
-            t.step_hz = b.step;
-            s = tune(t, b.default_hz);
-        }
+        if (chip(std::string(b.name).c_str(), here, rgb(b.rgb), p, w)) s = with_band(s, b);
         if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip("%s to %s, %s", format_mhz(b.lo).c_str(), format_mhz(b.hi).c_str(), std::string(mode_name(b.mode)).c_str());
         }
@@ -563,9 +556,9 @@ void scanner_card(const FrameModel& m, Settings& s, UiState& ui, std::vector<Act
     const float lw = ImGui::GetFontSize() * 7.0f;
     const bool scanning = m.scan.phase != ScanPhase::Idle;
     ImGui::BeginDisabled(scanning);
-    if (ImGui::RadioButton("Bookmarks", ui.scan_source == ScanSource::Bookmarks)) ui.scan_source = ScanSource::Bookmarks;
+    if (ImGui::RadioButton("Bookmarks##scan_source", ui.scan_source == ScanSource::Bookmarks)) ui.scan_source = ScanSource::Bookmarks;
     ImGui::SameLine();
-    if (ImGui::RadioButton("Range", ui.scan_source == ScanSource::Range)) ui.scan_source = ScanSource::Range;
+    if (ImGui::RadioButton("Range##scan_source", ui.scan_source == ScanSource::Range)) ui.scan_source = ScanSource::Range;
     if (ui.scan_source == ScanSource::Bookmarks) {
         row_label("Group", p, lw);
         if (ImGui::BeginCombo("##sg", ui.scan_group.empty() ? "All groups" : ui.scan_group.c_str())) {
@@ -765,14 +758,27 @@ void draw_rds_strip(const FrameModel& m, const Fonts& f, const Palette& p) {
 }
 
 void draw_sidebar(const FrameModel& m, Settings& s, UiState& ui, std::vector<Action>& out, const Palette& p) {
+    // Each card's first item is its header, so SetNextItemOpen opens it for the check run.
+    const auto opener = [&ui] {
+        if (ui.open_all_cards) ImGui::SetNextItemOpen(true);
+    };
+    opener();
     source_card(m, s, ui, out, p);
+    opener();
     gain_card(m, s, p);
+    opener();
     bands_card(s, p);
+    opener();
     radio_card(m, s, ui, out, p);
+    opener();
     bookmarks_card(m, s, ui, out, p);
+    opener();
     scanner_card(m, s, ui, out, p);
+    opener();
     display_card(s, ui, p);
+    opener();
     recording_card(m, out, p);
+    opener();
     appearance_card(m, s, out, p);
 }
 

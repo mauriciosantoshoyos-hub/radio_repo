@@ -9,6 +9,7 @@
 #include "files.hpp"
 #include "freq.hpp"
 #include "modes.hpp"
+#include "freq_slider.hpp"
 #include "panels.hpp"
 #include "rds.hpp"
 #include "spectrum_view.hpp"
@@ -100,6 +101,12 @@ void App::save_bookmarks() {
         log_.log(LogLevel::Error, "config.rejected", "Couldn't save Bookmarks", {{"reason", r.error().message}});
         ui_.banners.push_back(Banner{"Couldn't save Bookmarks: " + r.error().message, true, 0.0});
     }
+}
+
+void App::show_hidden_views() {
+    ui_.scan_source = ScanSource::Range;
+    settings_ = with_mode(settings_, Mode::WFM);
+    push_engine_settings();
 }
 
 void App::flush() {
@@ -310,7 +317,8 @@ void App::frame(const Fonts& fonts, float dpi, double now_s) {
     ImGui::PopStyleColor();
     ImGui::GetWindowDrawList()->AddLine(ImVec2(vp->WorkPos.x, vp->WorkPos.y + top_h), ImVec2(vp->WorkPos.x + vp->WorkSize.x, vp->WorkPos.y + top_h), p.border);
 
-    const float body_h = ImGui::GetContentRegionAvail().y - status_h;
+    const float slider_h = freq_slider_height();
+    const float body_h = ImGui::GetContentRegionAvail().y - status_h - slider_h;
     const float sidebar_w = std::clamp(static_cast<float>(s.sidebar_px) * dpi, 200.0f, vp->WorkSize.x * 0.5f);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::ColorConvertU32ToFloat4(p.panel));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fh * 0.7f, fh * 0.7f));
@@ -340,6 +348,17 @@ void App::frame(const Fonts& fonts, float dpi, double now_s) {
     ImGui::EndChild();
     ImGui::PopStyleColor();
     ImGui::PopStyleVar();
+
+    // Frequency Slider: the whole tunable range under the waterfall.
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::ColorConvertU32ToFloat4(p.panel));
+    ImGui::BeginChild("freq_slider", ImVec2(0, slider_h), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    {
+        const ImVec2 a = ImGui::GetWindowPos();
+        ImGui::GetWindowDrawList()->AddLine(a, ImVec2(a.x + ImGui::GetWindowWidth(), a.y), p.border);
+    }
+    draw_freq_slider(s, p);
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
 
     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::ColorConvertU32ToFloat4(p.panel));
     ImGui::BeginChild("status", ImVec2(0, status_h), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);

@@ -13,6 +13,7 @@ void add_model_tests_tuning(Suite&);
 void add_files_tests(Suite&);
 void add_chain_tests(Suite&);
 void add_shell_tests(Suite&);
+void add_slider_tests(Suite&);
 }  // namespace aerial::test
 
 int main(int argc, char** argv) {
@@ -27,6 +28,7 @@ int main(int argc, char** argv) {
     add_files_tests(suite);
     add_chain_tests(suite);
     add_shell_tests(suite);
+    add_slider_tests(suite);
     const std::string filter = argc > 1 ? argv[1] : "";
     int failed = 0, ran = 0;
     for (const Test& t : suite) {

@@ -26,7 +26,7 @@ endif()
 # ---- Pure core -------------------------------------------------------------
 add_library(aerial_core STATIC
   src/core/bands.cpp src/core/bookmarks.cpp src/core/chain.cpp src/core/colormap.cpp
-  src/core/demod.cpp src/core/dsp.cpp src/core/fft.cpp src/core/freq.cpp src/core/logplan.cpp
+  src/core/demod.cpp src/core/dsp.cpp src/core/fft.cpp src/core/freq.cpp src/core/freqslider.cpp src/core/logplan.cpp
   src/core/modes.cpp src/core/naming.cpp src/core/outputs.cpp src/core/rds.cpp src/core/scanner.cpp src/core/settings.cpp
   src/core/simulator.cpp src/core/spectrum.cpp src/core/squelch.cpp src/core/view.cpp src/core/wav.cpp)
 target_include_directories(aerial_core PUBLIC src/core)
@@ -88,6 +88,8 @@ if(AERIAL_BUILD_APP)
     ${IMGUI_DIR}/imgui.cpp ${IMGUI_DIR}/imgui_draw.cpp ${IMGUI_DIR}/imgui_tables.cpp ${IMGUI_DIR}/imgui_widgets.cpp
     ${IMGUI_DIR}/backends/imgui_impl_glfw.cpp ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp)
   target_include_directories(imgui SYSTEM PUBLIC ${IMGUI_DIR})
+  # The hooks only run during `aerial --check-ids` (src/ui/idcheck.cpp); otherwise they cost one flag test per item.
+  target_compile_definitions(imgui PUBLIC IMGUI_ENABLE_TEST_ENGINE)
   if(glfw3_FOUND)
     target_link_libraries(imgui PUBLIC glfw ${CMAKE_DL_LIBS})
   else()
@@ -95,7 +97,7 @@ if(AERIAL_BUILD_APP)
   endif()
 
   add_executable(aerial
-    src/ui/main.cpp src/ui/app.cpp src/ui/panels.cpp src/ui/spectrum_view.cpp src/ui/theme.cpp
+    src/ui/main.cpp src/ui/app.cpp src/ui/freq_slider.cpp src/ui/idcheck.cpp src/ui/panels.cpp src/ui/spectrum_view.cpp src/ui/theme.cpp
     src/ui/waterfall.cpp src/ui/widgets.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/roboto.inc ${CMAKE_CURRENT_BINARY_DIR}/cousine.inc)
   target_include_directories(aerial PRIVATE src/ui ${CMAKE_CURRENT_BINARY_DIR})
@@ -113,7 +115,8 @@ if(AERIAL_BUILD_TESTS)
   enable_testing()
   add_executable(aerial_tests
     tests/main.cpp tests/test_freq.cpp tests/test_dsp.cpp tests/test_demod.cpp tests/test_rds.cpp
-    tests/test_model.cpp tests/test_files.cpp tests/test_chain.cpp tests/test_shell.cpp)
+    tests/test_model.cpp tests/test_files.cpp tests/test_chain.cpp tests/test_shell.cpp
+    tests/test_slider.cpp)
   target_link_libraries(aerial_tests PRIVATE aerial_core aerial_shell)
   target_compile_options(aerial_tests PRIVATE ${AERIAL_WARNINGS})
   add_test(NAME aerial_tests COMMAND aerial_tests)

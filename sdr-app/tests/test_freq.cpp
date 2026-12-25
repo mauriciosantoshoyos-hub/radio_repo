@@ -74,9 +74,9 @@ void add_freq_tests(Suite& s) {
         CHECK(c, snap_to_step(123, 0) == 123);
     }});
     s.push_back({"bands: lookup at edges, outside, defaults inside", [](Ctx& c) {
-        CHECK(c, band_at(100'100'000)->name == "FM Broadcast");
-        CHECK(c, band_at(87'500'000)->name == "FM Broadcast");
-        CHECK(c, band_at(108'000'000)->name == "FM Broadcast");
+        CHECK(c, band_at(100'100'000)->name == "FM Radio");
+        CHECK(c, band_at(87'500'000)->name == "FM Radio");
+        CHECK(c, band_at(108'000'000)->name == "FM Radio");
         CHECK(c, !band_at(110'000'000).has_value());
         CHECK(c, band_at(433'920'000)->name == "ISM 433");      // narrower than 70 cm Ham, which also contains it
         CHECK(c, band_at(446'100'000)->name == "PMR446");

@@ -56,7 +56,12 @@ One program, `aerial`, written in C++23. Four threads:
 - **Step:** a dropdown (10 Hz to 1 MHz). Arrow keys Left/Right move the VFO by one Step when the Spectrum has focus.
 - **Retune rule:** when the VFO would leave the middle 90% of the Sample Rate, the Center Frequency moves to the VFO. Inside that, only the VFO moves (no hardware retune, no gap in sound).
 - **Range:** 24 MHz to 1766 MHz normally; 0.5 MHz to 28.8 MHz with Direct Sampling. Out-of-range requests are refused with a message.
-- **Bands:** a grid of colored Band chips (FM Broadcast, Air, NOAA Weather, Marine VHF, 2 m Ham, 70 cm Ham, GMRS/FRS, MURS, PMR446, ISM 433, CB, 10 m Ham, Shortwave). Clicking one tunes to its default frequency with its Mode, Bandwidth and Step. Bands are also drawn as a thin colored strip above the Spectrum.
+- **Bands:** a grid of colored Band chips (AM Radio, FM Radio, Air, NOAA Weather, Marine VHF, 2 m Ham, 70 cm Ham, GMRS/FRS, MURS, PMR446, ISM 433, CB, 10 m Ham, Shortwave). Clicking one tunes to its default frequency with its Mode, Bandwidth and Step, and switches Direct Sampling on (Q branch) for AM Radio and Shortwave and off for the rest. AM Radio is 530 to 1700 kHz in 10 kHz steps; FM Radio is 87.5 to 108 MHz in 200 kHz steps on the US odd-tenth channels (88.1, 88.3 …). Bands are also drawn as a thin colored strip above the Spectrum.
+- **Frequency Slider:** a slim strip across the bottom of the window, under the Waterfall, covering the whole range from 0.5 MHz to 1766 MHz on a log scale (each tenfold step is the same width).
+  - Bands are colored segments in their chip colors, with their names above; names that would overlap move to a second row or are left out (the segment still shows its name in a tooltip). Ticks at 1, 3, 10, 30, 100, 300 MHz and 1 GHz.
+  - A handle marks the VFO Frequency and follows it however it changes.
+  - Press or drag on the track to retune live; the frequency snaps to the Step, counted from the Band's default so channel grids are kept. Below 24 MHz Direct Sampling (Q) switches on; above 28.8 MHz it switches off; in between it stays as it is. Mouse wheel over the track moves one Step. Clicking a Band name does the same as its chip.
+  - Hovering shows the frequency and Band under the mouse.
 
 ### 5.3 Gain and Device settings
 
@@ -261,7 +266,8 @@ Follows the logging skill. Aerial is the only program, so it owns cleanup.
 Pure core, run with `ctest`. Every edge case named above has a test:
 
 - **Frequency:** parse every Go-to form, units and spaces, bare kHz rule, bad input, out of range, Direct Sampling range; format groups; digit step with carry/borrow and clamping.
-- **Bands:** lookup at edges, outside all Bands, every Band's default inside itself.
+- **Bands:** lookup at edges, outside all Bands, every Band's default inside itself; AM Radio turns Direct Sampling on with AM and 10 kHz steps, FM Radio turns it off with WFM and 200 kHz steps.
+- **Frequency Slider:** ends map to 0 and 1 and outside clamps, position↔frequency round trip and order, equal width per tenfold step, snapping from an anchor (FM stays on odd tenths), the tick list, tuning anywhere switches Direct Sampling on below 24 MHz, off above 28.8 MHz and keeps it in between.
 - **Retune rule:** inside 90% moves only the VFO; outside recenters.
 - **FFT:** impulse, single tone lands in the right bin, Parseval, power-of-two check.
 - **Spectrum:** dBFS of a full-scale tone ≈ 0, averaging, Peak Hold and reset, Noise Floor percentile, Signal Level and SNR, column reduction keeps peaks.
@@ -278,7 +284,7 @@ Pure core, run with `ctest`. Every edge case named above has a test:
 - **WAV:** header bytes and fix-up sizes.
 - **Logging:** line format, rotation names, each limit alone and all together, live file never deleted, halt when deletions fail.
 - **End to end:** the Simulated Device at 100.1 MHz through the whole DSP Chain gives Stereo, audio with the right tones, and RDS PS `AERIAL`.
-- **Shell (light):** atomic writes and corrupt-file backup, WAV header fix-up, the logger's rotation and folder cap in a real temporary folder; the app starts under Xvfb with the Simulated Device and exits cleanly on SIGTERM (`tools/smoke.sh`). The Halt path is checked by hand (it needs a folder the logger can't clean).
+- **Shell (light):** atomic writes and corrupt-file backup, WAV header fix-up, the logger's rotation and folder cap in a real temporary folder; the app starts under Xvfb with the Simulated Device and exits cleanly on SIGTERM (`tools/smoke.sh`); `aerial --check-ids` (`tools/check_ids.sh`) draws every card open, then again in WFM with the Scanner's Range fields, and fails if two widgets share an ID in a frame (Dear ImGui's "conflicting ID" error, which it only shows under the mouse). The Halt path is checked by hand (it needs a folder the logger can't clean).
 
 ## 9. Milestones
 
@@ -329,6 +335,7 @@ None right now.
 - **VFO:** the receiver inside the Sample Rate that you listen to.
 - **VFO Frequency:** the frequency the VFO is on; the big Frequency Readout.
 - **Frequency Readout:** the large digit display of the VFO Frequency.
+- **Frequency Slider:** the strip along the bottom showing the whole tunable range with the Bands; drag it to retune.
 - **Step:** how far one tuning step moves the VFO.
 - **Band:** a named frequency range with a default Mode, Bandwidth and Step.
 - **Mode:** how the signal is turned into sound: WFM, NFM, AM, USB, LSB or CW.

@@ -12,6 +12,7 @@
 #include <string>
 
 #include "app.hpp"
+#include "idcheck.hpp"
 #include "backends/imgui_impl_glfw.h"
 #include "backends/imgui_impl_opengl3.h"
 #include "files.hpp"
@@ -86,9 +87,10 @@ ui::Fonts load_fonts() {
 }
 
 void print_help() {
-    std::puts("Usage: aerial [--sim] [--version]\n"
-              "  --sim      use the Simulated Device for this run\n"
-              "  --version  print the version\n"
+    std::puts("Usage: aerial [--sim] [--check-ids] [--version]\n"
+              "  --sim        use the Simulated Device for this run\n"
+              "  --check-ids  run a few seconds with every card open, report widgets that share an ID, exit\n"
+              "  --version    print the version\n"
               "Settings: $XDG_CONFIG_HOME/aerial, logs: $XDG_STATE_HOME/aerial");
 }
 
@@ -96,8 +98,10 @@ void print_help() {
 
 int main(int argc, char** argv) {
     bool force_sim = false;
+    bool check_ids = false;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--sim") == 0) force_sim = true;
+        else if (std::strcmp(argv[i], "--check-ids") == 0) check_ids = force_sim = true;
         else if (std::strcmp(argv[i], "--version") == 0) {
             std::puts("Aerial 1.0.0");
             return 0;
@@ -146,6 +150,12 @@ int main(int argc, char** argv) {
     {
         Engine engine(log);
         ui::App app(log, engine, paths, loaded.settings, loaded.bookmarks, loaded.notices, force_sim);
+        ui::IdCheck id_check;
+        bool shown_hidden = false;
+        if (check_ids) {
+            app.open_all_cards();
+            ui::attach_id_check(id_check);
+        }
         Theme styled_theme = app.settings().theme;
         float styled_dpi = -1.0f;
         const auto t0 = std::chrono::steady_clock::now();
@@ -173,6 +183,11 @@ int main(int argc, char** argv) {
             ImGui::NewFrame();
             const double now = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
             app.frame(fonts, dpi, now);
+            if (check_ids && !shown_hidden && now > 2.0) {
+                app.show_hidden_views();
+                shown_hidden = true;
+            }
+            if (check_ids && now > 4.0) glfwSetWindowShouldClose(window, GLFW_TRUE);
             ImGui::Render();
             int w = 0, h = 0;
             glfwGetFramebufferSize(window, &w, &h);
@@ -184,6 +199,12 @@ int main(int argc, char** argv) {
             glfwSwapBuffers(window);
         }
         app.flush();
+        if (check_ids) {
+            ui::detach_id_check();
+            for (const auto& [id, where] : id_check.conflicts) std::fprintf(stderr, "ID clash: %s\n", where.c_str());
+            if (!id_check.conflicts.empty()) exit_code = 3;
+            else std::puts("ok: no widgets share an ID");
+        }
     }
     log.log(LogLevel::Info, "app.stop", "Aerial closed", {{"reason", g_quit != 0 ? "signal" : "window closed"}});
     ImGui_ImplOpenGL3_Shutdown();

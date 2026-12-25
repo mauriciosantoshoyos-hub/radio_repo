@@ -52,6 +52,13 @@ public:
     /// Save settings now if they changed (called on exit).
     void flush();
 
+    /// Keep every sidebar card open (the --check-ids run uses this so every widget is drawn).
+    void open_all_cards() { ui_.open_all_cards = true; }
+
+    /// Switch to the views that the defaults hide (WFM with its RDS strip and de-emphasis, the
+    /// Scanner's Range fields), so the --check-ids run draws them too.
+    void show_hidden_views();
+
 private:
     void apply(const Settings& next, const UiState& next_ui, const std::vector<Action>& actions, double now_s);
     void push_engine_settings();
