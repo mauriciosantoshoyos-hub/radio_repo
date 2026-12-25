@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Aerial
+GenericName=SDR Receiver
+Comment=Listen to the radio spectrum with an RTL-SDR Dongle
+Exec=aerial
+Icon=aerial
+Terminal=false
+Categories=AudioVideo;Audio;HamRadio;Utility;
+Keywords=sdr;rtl-sdr;radio;scanner;fm;rds;waterfall;
