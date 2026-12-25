@@ -11,6 +11,7 @@ Aerial is a desktop receiver for an RTL-SDR USB Dongle. It shows the radio spect
 ## 3. Scope
 
 - **Platform:** Linux on X11 (the user runs Guix System with i3). Built as a Guix package. Other Linux desktops should work but aren't tested.
+- **Starting:** `./start.scm` pulls the latest main, builds the Guix package from `guix.scm` and starts Aerial, passing on its arguments. If the package build fails it builds with CMake inside `guix shell -D -f guix.scm` instead.
 - **Hardware:** any RTL2832U Dongle that librtlsdr supports (R820T/R828D tuners are the reference). Receive only, about 24 MHz to 1766 MHz, plus 0.5 to 28.8 MHz with Direct Sampling on Dongles that support it.
 - **Simulated Device:** always available, so the app runs and is tested with no hardware.
 - **Out of scope:** transmitting, digital-voice decoders (DMR, P25), ADS-B or pager decoding, network (rtl_tcp) sources, plugins, Wayland-specific features.

@@ -10,3 +10,9 @@
   - `--sim` picks the Simulated Device for one run only.
   - Halt also stops recordings and the Scanner; the desktop notification is parked.
   - Turbo is exempt from the Colormap brightness test.
+
+## v1.0, same day: start.scm
+
+- **What changed:** added `start.scm` and a line in Scope about it.
+- **Why:** M's standing rule: every Guix program gets a start.scm that pulls the repo, builds and starts the app.
+- **Decided:** same shape as the UV-9G and WS1040 start.scm files; falls back to a CMake build in a guix shell.

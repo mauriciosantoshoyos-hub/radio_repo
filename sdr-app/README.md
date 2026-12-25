@@ -9,6 +9,12 @@ Not yet tried with a real Dongle or built on Guix; everything was checked with t
 ## Run
 
 ```sh
+./start.scm             # pulls the latest main, builds with Guix, starts Aerial (add --sim for the Simulated Device)
+```
+
+Or build by hand:
+
+```sh
 guix shell -D -f guix.scm -- sh -c 'cmake -S . -B build && cmake --build build -j'
 ./build/aerial          # first Dongle, or the Simulated Device if none is plugged in
 ./build/aerial --sim    # Simulated Device for this run
