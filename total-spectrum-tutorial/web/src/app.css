@@ -1,0 +1,215 @@
+/* Total Spectrum Tutorial styles. Two themes, chosen on the Display page
+   (see spec.md, "Display"): every colour below is a variable, so every page
+   and demo works in both. Sizes are in rem so the A−/A+ text size scales
+   the whole app. */
+
+:root,
+:root[data-theme='light'] {
+	--bg: #f6f7f9;
+	--panel: #ffffff;
+	--panel-2: #eef1f5;
+	--text: #18202b;
+	--muted: #5b6676;
+	--line: #d5dbe3;
+	--accent: #0b6bcb;
+	--accent-text: #ffffff;
+	--good: #127a3c;
+	--warn: #9a5b00;
+	--bad: #b3261e;
+	--wave: #0b6bcb;
+	--wave-2: #c2410c;
+	--wave-3: #7c3aed;
+	--header-bg: #0f1720;
+	--header-text: #e8eef6;
+}
+:root[data-theme='dark'] {
+	--bg: #0f1720;
+	--panel: #17212d;
+	--panel-2: #1f2b3a;
+	--text: #e6ecf3;
+	--muted: #9aa7b6;
+	--line: #2e3d50;
+	--accent: #5aa9ff;
+	--accent-text: #08111c;
+	--good: #4ade80;
+	--warn: #fbbf24;
+	--bad: #f87171;
+	--wave: #5aa9ff;
+	--wave-2: #fb923c;
+	--wave-3: #c4b5fd;
+	--header-bg: #0a1017;
+	--header-text: #e8eef6;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font: 1rem/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+h1, h2, h3 { line-height: 1.25; font-weight: 650; }
+h1 { font-size: 1.75rem; margin: 0 0 0.75rem; }
+h2 { font-size: 1.3rem; margin: 2rem 0 0.75rem; }
+h3 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; }
+p, ul, ol { margin: 0 0 1rem; }
+li { margin-bottom: 0.25rem; }
+a { color: var(--accent); }
+code, kbd, pre { font-family: ui-monospace, 'DejaVu Sans Mono', monospace; font-size: 0.9em; }
+code { background: var(--panel-2); padding: 0.1em 0.35em; border-radius: 4px; }
+pre { background: var(--panel-2); padding: 0.75rem 1rem; border-radius: 8px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.error { color: var(--bad); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- The core layout's top bar ---- */
+header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem;
+	min-height: 3.25rem;
+	padding: 0.25rem 1rem;
+	background: var(--header-bg);
+	color: var(--header-text);
+}
+header strong { margin-right: auto; font-size: 1.05rem; }
+header a, header button.quiet {
+	color: var(--header-text);
+	text-decoration: none;
+	padding: 0.35rem 0.6rem;
+	border-radius: 6px;
+	font-size: 0.9rem;
+	background: none;
+	border: 0;
+	cursor: pointer;
+	font-family: inherit;
+}
+header a:hover, header button.quiet:hover { background: rgba(255, 255, 255, 0.1); }
+header a[aria-current='page'] { background: rgba(255, 255, 255, 0.16); }
+
+main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+/* ---- Forms (the core sign-in and admin pages use these) ---- */
+form { display: grid; gap: 0.75rem; max-width: 26rem; margin-bottom: 1rem; }
+label { display: grid; gap: 0.25rem; font-weight: 500; }
+label.check, label.inline { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; }
+input, select, textarea, button {
+	font: inherit;
+	color: inherit;
+}
+input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea {
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	padding: 0.4rem 0.6rem;
+}
+textarea { width: 100%; min-height: 6rem; resize: vertical; }
+button {
+	background: var(--accent);
+	color: var(--accent-text);
+	border: 1px solid var(--accent);
+	border-radius: 6px;
+	padding: 0.4rem 0.9rem;
+	cursor: pointer;
+	font-weight: 550;
+}
+button:disabled { opacity: 0.55; cursor: default; }
+button.quiet { background: var(--panel); color: var(--text); border-color: var(--line); }
+input[type='range'] { width: 100%; accent-color: var(--accent); }
+ul.list { padding: 0; list-style: none; }
+ul.list li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+
+/* ---- Course map ---- */
+.progressbar { height: 0.5rem; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+.progressbar span { display: block; height: 100%; background: var(--good); }
+.unit { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.unit h2 { margin-top: 0; display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
+.lessons { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.lessons a {
+	display: grid;
+	grid-template-columns: 1.75rem 1fr auto;
+	gap: 0.6rem;
+	align-items: center;
+	padding: 0.6rem 0.75rem;
+	border-radius: 8px;
+	background: var(--panel-2);
+	color: var(--text);
+	text-decoration: none;
+}
+.lessons a:hover { outline: 1px solid var(--accent); }
+.tick { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 0.85rem; }
+.tick.done { background: var(--good); border-color: var(--good); color: var(--panel); }
+.badge { font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; font-weight: 500; }
+.badge.Beginner { color: var(--good); border-color: var(--good); }
+.badge.Intermediate { color: var(--warn); border-color: var(--warn); }
+.badge.Expert { color: var(--bad); border-color: var(--bad); }
+
+/* ---- Lessons ---- */
+.lesson-head { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.callout { border-left: 4px solid var(--accent); background: var(--panel); padding: 0.75rem 1rem; border-radius: 0 8px 8px 0; margin: 0 0 1rem; }
+.callout.safety { border-color: var(--bad); }
+.callout.legal { border-color: var(--warn); }
+.callout > :last-child { margin-bottom: 0; }
+.formula { font-family: ui-monospace, monospace; background: var(--panel-2); padding: 0.5rem 0.75rem; border-radius: 8px; display: inline-block; margin: 0 0 1rem; }
+table { border-collapse: collapse; width: 100%; margin: 0 0 1rem; font-size: 0.92rem; }
+th, td { border-bottom: 1px solid var(--line); padding: 0.4rem 0.5rem; text-align: left; vertical-align: top; }
+th { background: var(--panel-2); font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; }
+
+/* ---- Demos (interactive widgets) ---- */
+.demo { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; margin: 0 0 1.25rem; }
+.demo h3 { margin-top: 0; }
+.demo h3::before { content: '▶ '; color: var(--accent); }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem 1rem; margin-bottom: 0.75rem; }
+.controls label { font-weight: 500; font-size: 0.92rem; }
+.readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem; margin: 0.5rem 0; }
+.readout div { background: var(--panel-2); border-radius: 8px; padding: 0.4rem 0.6rem; }
+.readout b { display: block; font-size: 1.1rem; }
+.readout span { font-size: 0.8rem; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+.chips button { background: var(--panel-2); color: var(--text); border-color: var(--line); font-weight: 500; font-size: 0.85rem; padding: 0.25rem 0.6rem; }
+.chips button[aria-pressed='true'] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+svg.plot { width: 100%; height: auto; display: block; background: var(--panel-2); border-radius: 8px; }
+svg.plot text { fill: var(--muted); font-size: 11px; font-family: system-ui, sans-serif; }
+svg.plot .axis { stroke: var(--line); stroke-width: 1; }
+svg.plot .w1 { stroke: var(--wave); fill: none; stroke-width: 2; }
+svg.plot .w2 { stroke: var(--wave-2); fill: none; stroke-width: 2; }
+svg.plot .w3 { stroke: var(--wave-3); fill: none; stroke-width: 1.5; }
+svg.plot .bar { fill: var(--wave); }
+svg.plot .bar2 { fill: var(--wave-2); }
+svg.plot .dot { fill: var(--wave); }
+svg.plot .dot.bad { fill: var(--bad); }
+svg.plot .ideal { fill: none; stroke: var(--text); stroke-width: 1.5; }
+svg.plot .label { fill: var(--text); }
+
+/* ---- Experiments ---- */
+.experiment { border: 1px solid var(--line); border-radius: 12px; margin: 0 0 1.25rem; background: var(--panel); overflow: hidden; }
+.experiment summary { cursor: pointer; padding: 0.75rem 1rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-weight: 600; }
+.experiment summary::marker { color: var(--accent); }
+.experiment .body { padding: 0 1rem 1rem; }
+.device { font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 99px; background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.mode { font-size: 0.75rem; color: var(--muted); }
+.saved { color: var(--good); font-size: 0.85rem; }
+
+/* ---- Quiz ---- */
+.quiz { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.25rem; }
+.quiz fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; }
+.quiz legend { font-weight: 600; margin-bottom: 0.5rem; }
+.quiz label { font-weight: 400; display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.3rem 0.5rem; border-radius: 6px; }
+.quiz label.right { background: color-mix(in srgb, var(--good) 18%, transparent); }
+.quiz label.wrong { background: color-mix(in srgb, var(--bad) 18%, transparent); }
+.quiz .why { font-size: 0.92rem; color: var(--muted); margin: 0.25rem 0 0 0.5rem; }
+
+/* ---- Spectrum Lab ---- */
+.lab canvas { width: 100%; height: 14rem; display: block; border-radius: 0 0 8px 8px; image-rendering: pixelated; background: #080a28; }
+.lab svg.plot { border-radius: 8px 8px 0 0; }
+.status-line { font-size: 0.88rem; color: var(--muted); margin: 0.5rem 0; }
+
+/* ---- Glossary ---- */
+dl.glossary dt { font-weight: 650; margin-top: 0.9rem; }
+dl.glossary dd { margin: 0.15rem 0 0; color: var(--text); }

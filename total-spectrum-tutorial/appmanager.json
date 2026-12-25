@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "total-spectrum-tutorial",
+  "name": "Total Spectrum Tutorial",
+  "git": { "remote": "origin", "branch": "main", "require_pushed": true },
+  "checks": [],
+  "build": { "containerfile": "Containerfile", "context": "." },
+  "run": {
+    "port": 8080,
+    "env": {
+      "APP_URL": "https://spectrum.example.com",
+      "TRUST_PROXY": "true",
+      "SMTP_HOST": "smtp.example.com",
+      "SMTP_PORT": "587",
+      "SMTP_USER": "spectrum@example.com",
+      "SMTP_FROM": "spectrum@example.com"
+    },
+    "secrets": ["ADMIN_PASSWORD", "SMTP_PASS"],
+    "memory": "256m"
+  },
+  "deploy": { "domain": "spectrum.example.com", "keep_images": 3 },
+  "health": { "path": "/healthz", "interval_s": 60, "timeout_s": 5, "slow_ms": 2000 },
+  "login": { "url": "/login", "username": "admin" },
+  "data": { "sqlite": ["app.db"] },
+  "migrations": { "dir": "migrations/sql" }
+}

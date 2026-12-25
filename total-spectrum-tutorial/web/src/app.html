@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#0f1720" />
+		<!-- Applies the saved Light/Dark choice and text size before the page
+		     draws. Mirrors readDisplay in src/lib/display.js; the server's CSP
+		     allows this script by its hash, so keep its tag free of attributes. -->
+		<script>
+			(function () {
+				var root = document.documentElement;
+				function saved(key) {
+					try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
+				}
+				var theme = saved('tst.theme');
+				var dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+				root.dataset.theme = dark ? 'dark' : 'light';
+				var size = parseInt(saved('tst.font'), 10);
+				if (size >= 12 && size <= 28) root.style.fontSize = size + 'px';
+			})();
+		</script>
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="icon" href="/icon-192.png" />
+		<link rel="apple-touch-icon" href="/icon-192.png" />
+		<title>Total Spectrum Tutorial</title>
+		%sveltekit.head%
+	</head>
+	<body>
+		<div id="app">%sveltekit.body%</div>
+	</body>
+</html>
