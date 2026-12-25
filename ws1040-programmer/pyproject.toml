@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ws1040-programmer"
+version = "1.0.0"
+description = "Read, edit and write the memory of a Whistler WS1040 scanner on Linux"
+requires-python = ">=3.10"
+dependencies = ["PySide6>=6.5"]
+
+[project.optional-dependencies]
+dev = ["pytest", "hypothesis", "mypy"]
+
+[project.gui-scripts]
+ws1040-programmer = "ws1040.__main__:run"
+
+[tool.setuptools.packages.find]
+include = ["ws1040*"]
+
+[tool.setuptools.data-files]
+"share/applications" = ["ws1040-programmer.desktop"]
+
+[tool.mypy]
+strict = true
+files = ["ws1040", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

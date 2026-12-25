@@ -1,0 +1,58 @@
+"""A light check of the window: it builds, edits flow into the history, undo works.
+
+Runs headless (QT_QPA_PLATFORM=offscreen). Skipped when PySide6 is missing.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+QtCore = pytest.importorskip("PySide6.QtCore")
+QtWidgets = pytest.importorskip("PySide6.QtWidgets")
+
+from ws1040.core import objects as o  # noqa: E402
+from ws1040.core.result import Err  # noqa: E402
+from ws1040.core.image import checksum_ok  # noqa: E402
+from ws1040.shell import logs  # noqa: E402
+from ws1040.ui.mainwindow import MainWindow  # noqa: E402
+
+
+@pytest.fixture()
+def window(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> MainWindow:
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    assert app is not None
+    settings = QtCore.QSettings(str(tmp_path / "s.ini"), QtCore.QSettings.Format.IniFormat)
+    return MainWindow(settings, logs.setup(tmp_path / "logs"))
+
+
+def test_every_page_shows(window: MainWindow) -> None:
+    for row in range(window.nav.count()):
+        window.nav.setCurrentRow(row)
+        assert window.stack.currentIndex() == row
+
+
+def test_edit_undo_redo(window: MainWindow) -> None:
+    start = window.history.present
+    made = o.new_channel(start, "Fire", 247_088)
+    assert not isinstance(made, Err)
+    window.apply_edit(made[0])
+    assert checksum_ok(window.history.present)
+    assert len(o.things(window.history.present)) == 1
+    window.undo()
+    assert window.history.present == start
+    window.redo()
+    assert len(o.things(window.history.present)) == 1
+
+
+def test_theme_and_font_remembered(window: MainWindow) -> None:
+    window.set_theme("dark")
+    window.set_font(30)
+    assert window.settings.value("theme") == "dark"
+    assert int(str(window.settings.value("font_pt"))) == 24
+    window.set_font(window.font_pt - 1)
+    assert window.font_pt == 23

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WS1040 Programmer
+Comment=Read, edit and write a Whistler WS1040 scanner
+Exec=ws1040-programmer %f
+Icon=radio
+Terminal=false
+Categories=Utility;HamRadio;
+MimeType=application/octet-stream;
