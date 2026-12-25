@@ -4,7 +4,16 @@ Read, edit and write the programming of a Baofeng UV-9G radio on Linux. What it 
 
 Not yet tried on a real radio. It backs the radio up before every write; keep those backups.
 
-## Run
+## Start (one step)
+
+```sh
+./start.scm            # pulls the latest main, builds with Guix, starts the app
+./start.scm --demo     # same, with the built-in Demo radio
+```
+
+It uses the checkout it sits in, or clones the repo to `~/src/packet_wrangler` (or `$PACKET_WRANGLER_DIR`). If the Guix build fails it starts from the sources instead.
+
+## Run by hand
 
 From this folder, on Guix:
 

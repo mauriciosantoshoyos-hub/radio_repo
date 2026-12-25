@@ -1,7 +1,8 @@
 ;;; UV-9G Programmer — build with: guix build -f guix.scm
 ;;; Develop with:              guix shell -D -f guix.scm
 
-(use-modules (guix packages)
+(use-modules (srfi srfi-1)
+             (guix packages)
              (guix gexp)
              (guix utils)
              (guix build-system pyproject)
@@ -17,8 +18,11 @@
   (version "1.0.0")
   (source (local-file %source-dir "uv9g-programmer-checkout"
                       #:recursive? #t
+                      ;; Leave out caches so they don't force a rebuild.
                       #:select? (lambda (file stat)
-                                  (not (string-contains file "__pycache__")))))
+                                  (not (any (lambda (junk) (string-contains file junk))
+                                            '("__pycache__" ".mypy_cache" ".pytest_cache"
+                                              ".hypothesis" ".egg-info" "/build/"))))))
   (build-system pyproject-build-system)
   (arguments
    (list

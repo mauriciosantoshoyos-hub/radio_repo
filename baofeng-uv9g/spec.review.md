@@ -1,5 +1,11 @@
 # UV-9G Programmer: spec change log
 
+## v1.1 (2026-12-25)
+
+- Added 5.16 Running (start.scm): one step that clones or pulls packet_wrangler, builds with Guix and starts the app; falls back to running from sources if the build fails. Asked for by M.
+- Added Checkout to the Glossary; start.scm tests and its defaults noted under Tests and Decided here.
+- guix.scm leaves cache folders out of the source so they don't force rebuilds.
+
 ## v1.0 (2026-12-25)
 
 - First version, written with the code.
