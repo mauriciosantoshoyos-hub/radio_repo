@@ -24,7 +24,8 @@ from ws1040.core import objects as o
 from ws1040.core import panel as P
 from ws1040.core import remote
 from ws1040.core.freq import units_to_mhz
-from ws1040.core.result import Err
+from ws1040.core.result import Err, Result
+from ws1040.shell.serialport import OpenPort, SerialPort
 from ws1040.ui.device import Led, RemoteWorker
 from ws1040.ui.pages import Page
 
@@ -49,6 +50,8 @@ class LivePanelPage(Page):
         )
         self._port, self._image = port, image
         self.worker: RemoteWorker | None = None
+        self._retiring: list[RemoteWorker] = []  # stopped workers still finishing
+        self.opener: Callable[[str], Result[OpenPort]] = SerialPort.open  # tests swap in a fake
         self.buttons: list[QPushButton] = []
 
         top = QHBoxLayout()
@@ -203,7 +206,8 @@ class LivePanelPage(Page):
         """Disconnect and free the port."""
         if self.worker:
             self.worker.stop()
-            self.worker.wait(3000)
+            if not self.worker.wait(3000):
+                self._retiring.append(self.worker)  # dropping a running QThread aborts the app
             self.worker = None
         self.toggle.setText("Connect")
         self.state.setText("Not connected")
@@ -219,13 +223,23 @@ class LivePanelPage(Page):
             self.state.setText("Pick the scanner's port in the toolbar first.")
             return
         self.started.emit()
-        self.worker = RemoteWorker(path)
+        self.worker = RemoteWorker(path, self.opener)
         self.worker.polled.connect(self._show, Qt.ConnectionType.QueuedConnection)
         self.worker.failed.connect(self.state.setText, Qt.ConnectionType.QueuedConnection)
+        self.worker.ended.connect(self._ended, Qt.ConnectionType.QueuedConnection)
         self.worker.start()
         self.toggle.setText("Disconnect")
         self.state.setText("Connecting…")
         self._enable(True)
+
+    def _ended(self, message: str) -> None:
+        """Clean up after the link stopped for good, and say why.
+
+        Args:
+            message: The reason, such as the cable being unplugged.
+        """
+        self.stop()
+        self.state.setText(message)
 
     def send(self, keys: tuple[str, ...]) -> None:
         """Press a key sequence on the scanner.

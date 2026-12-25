@@ -37,7 +37,7 @@ from ..logs import JsonFileHandler, log_event
 from ..protocol import (Job, Progress, ReadResult, WriteMode, WriteResult, read_radio,
                         write_radio)
 from ..result import Err, Result
-from ..serialport import PortInfo, SerialPort, list_ports, open_port
+from ..serialport import UNPLUGGED, PortInfo, SerialPort, list_ports, means_unplugged, open_port
 from ..settings import SPECS, Spec
 from ..storage import (BackupInfo, Paths, Prefs, change_font, list_backups, save_backup,
                        save_prefs, stamped_name, write_atomic)
@@ -895,6 +895,12 @@ class App:
                         port = opened
                         job = Job(port, lambda p: jobs.put(("progress", p)), self._cancel.is_set, time.sleep)
                         result = work(job)
+            except OSError as exc:
+                if means_unplugged(exc):
+                    result = Err("unplugged", UNPLUGGED)
+                else:
+                    result = Err("port_error", f"The port failed: {exc.strerror or exc}.")
+                    jobs.put(("exception", exc))
             except Exception as exc:  # A bug; reported, and the app stays alive.
                 result = Err("bug", f"Something went wrong inside the app: {type(exc).__name__}.")
                 jobs.put(("exception", exc))

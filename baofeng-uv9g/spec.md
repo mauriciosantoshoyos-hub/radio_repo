@@ -186,6 +186,7 @@ A plain summary of the law for using the UV-9G under a GMRS license. Every rule 
 - No Preferences file → defaults (Dark, 11 pt, verify on, cable steps on).
 - Broken Preferences → kept as `<timestamp>-prefs.json.bak`, defaults used, logged.
 - No cable → status says so; the Demo Radio is chosen.
+- **Cable pulled out during a Read or Write** → the transfer stops, a message says "The cable was unplugged…" (with advice to write again if it was a write, and where the Backup is), and the window stays usable. The port turns errors that mean the device vanished (EIO, ENXIO, ENODEV, EBADF, or readable-but-empty) into `CableUnplugged`; closing the port afterwards is safe.
 - No display → message on stderr, exit 1.
 
 ## 6. Settings and saved files
@@ -239,7 +240,8 @@ Halt: if cleanup can't get the folder under its cap, a red bar says "Logs are fu
 - **Settings:** recorded values (squelch, timeout, LEDs, VFO A/B, shift, FM 103.5, band limits, power-on line, MR channels); every setting round-trips; a bit-field write touches only its bits; refusals; FM storage methods kept.
 - **Image Files:** round trip, plain dump, too short, wrong size, wrong model.
 - **Clone Protocol (Fake Radio):** Read with and without Dropped Byte, under both readings of the leading `06`; silent radio; Write changes only edited blocks and verifies; Merged Write keeps calibration and unknown bytes; Exact Write refuses another radio and restores a Backup; Backup failure writes nothing; refused write reports partial; corrupted write fails Verify; cancel during the read writes nothing; nothing to write; block helpers; second session.
-- **Real serial path:** termios `SerialPort` reads the Fake Radio over a pty; open errors; port listing.
+- **Real serial path:** termios `SerialPort` reads the Fake Radio over a pty; open errors; port listing; the cable pulled out mid-Read and while idle.
+- **Cable pulled out (needs X):** Read and Write in the real window cut off part way show the unplugged message and leave the window usable.
 - **Editing:** Undo/Redo, move/insert/delete/sort, changed slots and settings, paste plans (gaps, overflow), templates, CSV round trip and cross tones, bad CSV rows, Checks, merge mask, editor form round trip and errors, setting text round trip, table cells and search, bulk changes, Advice, Backup names, icon.
 - **Storage and logs:** XDG paths, timestamped names with `-2`, Preferences parse/clean/font steps, broken Preferences kept aside, Backups saved and listed, cleanup limits, log line format, rotation name.
 - **Learn and GMRS Rules:** unique lesson keys; every Try action and drawing is known; every rule names a source; links are https; disclaimer present; UI labels the tutorial names exist; glossary sorted; navigation bounds; parts 1–19 inside their views and found by click; menu 0–41; the first-launch offer is remembered; the overview lesson is second and cites 95.1763, 95.1767 and 95.1773; Repeater Diagram arrows join boxes that don't overlap.

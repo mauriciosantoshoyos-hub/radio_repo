@@ -32,10 +32,10 @@ from PySide6.QtWidgets import (
 
 from ws1040.core import remote
 from ws1040.core.files import stamped_name
-from ws1040.core.result import Err
+from ws1040.core.result import Err, Result
 from ws1040.core.vscanner import FOLDER_COUNT, FolderInfo, image_to_folder
 from ws1040.shell import transfer
-from ws1040.shell.serialport import Port, SerialPort
+from ws1040.shell.serialport import UNPLUGGED, OpenPort, Port, SerialPort, means_unplugged
 from ws1040.ui import exportdir
 from ws1040.ui.pages import Page
 from ws1040.ui.widgets import LcdScreen
@@ -50,24 +50,28 @@ class Job(QThread):
     stage = Signal(str)
     finished_with = Signal(object)
 
-    def __init__(self, path: str, work: Work) -> None:
+    def __init__(self, path: str, work: Work,
+                 opener: Callable[[str], Result[OpenPort]] = SerialPort.open) -> None:
         """Prepare the job.
 
         Args:
             path: The serial port to open.
             work: What to do with the open port; its return value is emitted.
+            opener: Opens the port; tests pass a fake.
         """
         super().__init__()
-        self._path, self._work = path, work
+        self._path, self._work, self._open = path, work, opener
 
     def run(self) -> None:
         """Open the port, do the work, close the port, report."""
-        port = SerialPort.open(self._path)
+        port = self._open(self._path)
         if isinstance(port, Err):
             self.finished_with.emit(port)
             return
         try:
             result = self._work(port, self.progress.emit, self.stage.emit)
+        except OSError as exc:
+            result = Err("unplugged", UNPLUGGED) if means_unplugged(exc) else Err("port_error", f"The port failed: {exc}")
         except Exception as exc:  # a bug in a shell function must not kill the window
             result = Err("crash", f"Something went wrong: {exc}")
         finally:
@@ -80,15 +84,17 @@ class RemoteWorker(QThread):
 
     polled = Signal(object, object)
     failed = Signal(str)
+    ended = Signal(str)  # the link stopped for good (cable unplugged, port gone): why
 
-    def __init__(self, path: str) -> None:
+    def __init__(self, path: str, opener: Callable[[str], Result[OpenPort]] = SerialPort.open) -> None:
         """Prepare the worker.
 
         Args:
             path: The serial port.
+            opener: Opens the port; tests pass a fake.
         """
         super().__init__()
-        self._path = path
+        self._path, self._open = path, opener
         self._keys: queue.Queue[tuple[str, ...]] = queue.Queue()
         self._running = True
 
@@ -114,11 +120,13 @@ class RemoteWorker(QThread):
 
     def run(self) -> None:
         """Poll until stopped."""
-        port = SerialPort.open(self._path)
+        port = self._open(self._path)
         if isinstance(port, Err):
-            self.failed.emit(port.msg)
+            self.ended.emit(port.msg)
             return
         misses = 0
+        # Nothing may escape run(): an exception here would reach the app's error
+        # handler on this worker thread, where showing a window crashes Qt.
         try:
             while self._running:
                 while not self._keys.empty():
@@ -129,6 +137,10 @@ class RemoteWorker(QThread):
                     self.failed.emit("The scanner stopped answering.")
                 self.polled.emit(status, screen)
                 time.sleep(0.08)
+        except OSError as exc:
+            self.ended.emit(UNPLUGGED if means_unplugged(exc) else f"The live link stopped: {exc}")
+        except Exception as exc:  # noqa: BLE001 - any failure ends the link, never the app
+            self.ended.emit(f"The live link stopped: {exc}")
         finally:
             port.close()
 
@@ -187,6 +199,8 @@ class RemotePage(Page):
         )
         self._port = port
         self.worker: RemoteWorker | None = None
+        self._retiring: list[RemoteWorker] = []  # stopped workers still finishing
+        self.opener: Callable[[str], Result[OpenPort]] = SerialPort.open  # tests swap in a fake
         row = QHBoxLayout()
         left = QVBoxLayout()
         self.lcd_view = LcdScreen(lcd, ink)
@@ -237,7 +251,8 @@ class RemotePage(Page):
         """Stop the remote control and free the port."""
         if self.worker:
             self.worker.stop()
-            self.worker.wait(3000)
+            if not self.worker.wait(3000):
+                self._retiring.append(self.worker)  # dropping a running QThread aborts the app
             self.worker = None
         self.toggle.setText("Connect")
         self.mode.setText("Not connected")
@@ -254,9 +269,10 @@ class RemotePage(Page):
             self.mode.setText("Pick the scanner's port in the toolbar first.")
             return
         self.started.emit()
-        self.worker = RemoteWorker(path)
+        self.worker = RemoteWorker(path, self.opener)
         self.worker.polled.connect(self._show, Qt.ConnectionType.QueuedConnection)
         self.worker.failed.connect(self._failed, Qt.ConnectionType.QueuedConnection)
+        self.worker.ended.connect(self._ended, Qt.ConnectionType.QueuedConnection)
         self.worker.start()
         self.toggle.setText("Disconnect")
         self.mode.setText("Connecting…")
@@ -281,6 +297,15 @@ class RemotePage(Page):
         self.mode.setText(message)
         if self.worker and not self.worker.isRunning():
             self.stop()
+
+    def _ended(self, message: str) -> None:
+        """Clean up after the link stopped for good, and say why.
+
+        Args:
+            message: The reason, such as the cable being unplugged.
+        """
+        self.stop()
+        self.mode.setText(message)
 
     def _show(self, status: object, screen: object) -> None:
         """Show one poll.

@@ -53,6 +53,7 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 - The toolbar's Port picker lists `/dev/ttyUSB*` and `/dev/ttyACM*`, named from `/dev/serial/by-id`. The ↻ button looks again. The last Port is remembered.
 - The port is opened only for one Job and closed after. Settings: 115200 baud, 8N1, no flow control, DTR and RTS raised, exclusive open.
 - **Test** asks for Status (`02 41 03 44`) and reports whether the scanner answered. It never changes anything.
+- **Cable unplugged:** pulling the cable out while a port is open (a Read, Write, Test, V-Scanner job, the keypad copy or the Live Panel) stops that work and says "The cable was unplugged…"; the window stays open and usable. The port turns read and write errors that mean the device vanished (EIO, ENXIO, ENODEV, EBADF, or readable-but-empty) into `CableUnplugged`. Worker threads never let an error escape, and the crash handler only opens a window on the GUI thread (a window opened from a worker thread crashed Qt).
 - Errors: no permission (says to join the `dialout` group, on Guix through `supplementary-groups`), port busy, port missing, no answer (says to check the scanner is on its normal screen, not Clone, and the cable is a crossover).
 
 ### 5.2 Read from scanner
@@ -213,6 +214,7 @@ Timestamps are local time, `YYYY-MM-DDTHHMMSS`; a clash in the same second adds 
 
 - **Wire:** documented command bytes, Block check, stream round trip (property test), leading noise, bad check, short stream, reply finding with bad frames.
 - **Image and files:** Checksum rule on the default Image, size and signature errors, `.bin` round trip, timestamp names and clashes, a fresh stamp replacing an old one, safe name parts.
+- **Cable unplugged:** the real port after its other end vanishes (read, write, closed twice); Read and Write jobs cut off part way; the keypad link's worker with unplug, other port errors and a bug; the keypad page frees the port and says why; the crash handler opens no window off the GUI thread.
 - **Export names (window):** Channel and Talkgroup CSV exports suggest timestamp-first names in the exports folder (made on first use), save there, and then remember the folder last saved to. Exports folder choice: start.scm's variable, then the checkout, then the data folder.
 - **Settings:** defaults read back, flags and bit groups keep neighbors, inverted flag, range and text errors, Lockouts packed ascending and capped, SAME alert bits (Siren 4 = `0x0A`), LED presets, frequency parsing (step, range, cellular block).
 - **Objects:** new Channel bytes and slot, deleted slot reused and zeroed, Motorola 10-slot chain from the top, EDACS 4-slot chain, LCN straddling two slots, Talkgroup record and System delete, Duplicate zeroes hits, type change across families both ways, Searches and Sweepers, Scan List bits, Talkgroup ID formats round trip, Wildcard, squelch codes, Checks, Hit Counts left out of verify, Channel and Talkgroup CSV.

@@ -17,6 +17,34 @@ from typing import Protocol
 
 from ws1040.core.result import Err, Result
 
+#: What the window says when the cable is pulled out while the port is open.
+UNPLUGGED = "The cable was unplugged. Plug it back in, pick the port in the toolbar and try again."
+
+# Errors the kernel gives once a USB serial device has gone away.
+_GONE = frozenset({errno.EIO, errno.ENXIO, errno.ENODEV, errno.EBADF})
+
+
+class CableUnplugged(OSError):
+    """The USB cable was pulled out while the port was open (see spec: Connection)."""
+
+
+def means_unplugged(exc: OSError) -> bool:
+    """Return True when a port error means the device went away (cable pulled out).
+
+    Args:
+        exc: The error a port operation raised.
+    """
+    return isinstance(exc, CableUnplugged) or exc.errno in _GONE
+
+
+def _gone(exc: OSError) -> OSError:
+    """Return CableUnplugged for an error that means the device vanished, else the error itself.
+
+    Args:
+        exc: The error a port operation raised.
+    """
+    return CableUnplugged(exc.errno, UNPLUGGED) if exc.errno in _GONE else exc
+
 
 class Port(Protocol):
     """What the transfers need from a serial port. Tests pass a fake scanner."""
@@ -29,6 +57,13 @@ class Port(Protocol):
 
     def flush_input(self) -> None:
         """Drop anything received but not read yet."""
+
+
+class OpenPort(Port, Protocol):
+    """A Port the caller opened and must close."""
+
+    def close(self) -> None:
+        """Close the port; safe to call twice."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,14 +149,17 @@ class SerialPort:
             data: Bytes to send.
         """
         view = memoryview(data)
-        while view:
-            select.select([], [self._fd], [], 1.0)
-            try:
-                sent = os.write(self._fd, view)
-            except BlockingIOError:
-                continue
-            view = view[sent:]
-        termios.tcdrain(self._fd)
+        try:
+            while view:
+                select.select([], [self._fd], [], 1.0)
+                try:
+                    sent = os.write(self._fd, view)
+                except BlockingIOError:
+                    continue
+                view = view[sent:]
+            termios.tcdrain(self._fd)
+        except (OSError, termios.error, ValueError) as exc:
+            raise self._as_os_error(exc) from exc
 
     def read(self, size: int, timeout: float) -> bytes:
         """Return up to size bytes, waiting at most timeout seconds for the first.
@@ -130,17 +168,40 @@ class SerialPort:
             size: The most bytes wanted.
             timeout: Seconds to wait; an empty result means nothing arrived.
         """
-        ready, _, _ = select.select([self._fd], [], [], timeout)
-        if not ready:
-            return b""
         try:
-            return os.read(self._fd, size)
+            ready, _, _ = select.select([self._fd], [], [], timeout)
+            if not ready:
+                return b""
+            data = os.read(self._fd, size)
         except BlockingIOError:
             return b""
+        except (OSError, ValueError) as exc:
+            raise self._as_os_error(exc) from exc
+        if not data:
+            # select says readable but nothing comes: the device hung up (unplugged).
+            raise CableUnplugged(errno.EIO, UNPLUGGED)
+        return data
 
     def flush_input(self) -> None:
         """Drop unread input."""
-        termios.tcflush(self._fd, termios.TCIFLUSH)
+        try:
+            termios.tcflush(self._fd, termios.TCIFLUSH)
+        except (termios.error, ValueError) as exc:
+            raise self._as_os_error(exc) from exc
+
+    @staticmethod
+    def _as_os_error(exc: BaseException) -> OSError:
+        """Return the OSError to raise for a failed port operation.
+
+        Args:
+            exc: What the operation raised; termios.error carries (errno, text), and a
+                closed descriptor (-1) makes select raise ValueError.
+        """
+        if isinstance(exc, OSError):
+            return _gone(exc)
+        if isinstance(exc, termios.error) and exc.args and isinstance(exc.args[0], int):
+            return _gone(OSError(exc.args[0], str(exc.args[-1])))
+        return CableUnplugged(errno.EBADF, UNPLUGGED)
 
     def close(self) -> None:
         """Close the port; safe to call twice."""

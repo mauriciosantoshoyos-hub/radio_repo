@@ -599,6 +599,7 @@ class MainWindow(QMainWindow):
 
         def finished(result: object) -> None:
             dialog.close()
+            job.wait(2000)  # let run() return before the last reference to the thread goes
             self.job = None
             done(result)
 

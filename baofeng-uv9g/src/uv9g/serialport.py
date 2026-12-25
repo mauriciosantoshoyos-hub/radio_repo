@@ -16,6 +16,39 @@ from typing import Optional
 
 from .result import Err, Result
 
+#: What the app says when the cable is pulled out during a transfer.
+UNPLUGGED = "The cable was unplugged. Plug it back in, press Refresh, pick the port and try again."
+
+# Errors the kernel gives once a USB serial device has gone away.
+_GONE = frozenset({errno.EIO, errno.ENXIO, errno.ENODEV, errno.EBADF})
+
+
+class CableUnplugged(OSError):
+    """The USB cable was pulled out while the port was open (see spec: Serial Port)."""
+
+
+def means_unplugged(exc: OSError) -> bool:
+    """Return True when a port error means the device went away (cable pulled out).
+
+    Args:
+        exc: The error a port operation raised.
+    """
+    return isinstance(exc, CableUnplugged) or exc.errno in _GONE
+
+
+def _port_error(exc: BaseException) -> OSError:
+    """Return the OSError to raise for a failed port operation.
+
+    Args:
+        exc: What the operation raised; termios.error carries (errno, text), and a
+            closed descriptor makes select raise ValueError.
+    """
+    if isinstance(exc, OSError):
+        return CableUnplugged(exc.errno, UNPLUGGED) if exc.errno in _GONE else exc
+    if isinstance(exc, termios.error) and exc.args and isinstance(exc.args[0], int):
+        return _port_error(OSError(exc.args[0], str(exc.args[-1])))
+    return CableUnplugged(errno.EBADF, UNPLUGGED)
+
 
 @dataclass(frozen=True, slots=True)
 class PortInfo:
@@ -81,10 +114,13 @@ class SerialPort:
     def write(self, data: bytes) -> None:
         """Send all bytes and wait until they have left the port."""
         view = memoryview(data)
-        while view:
-            sent = os.write(self._fd, view)
-            view = view[sent:]
-        termios.tcdrain(self._fd)
+        try:
+            while view:
+                sent = os.write(self._fd, view)
+                view = view[sent:]
+            termios.tcdrain(self._fd)
+        except (OSError, termios.error, ValueError) as exc:
+            raise _port_error(exc) from exc
 
     def read(self, size: int) -> bytes:
         """Return up to ``size`` bytes, or fewer once the timeout passes."""
@@ -94,22 +130,34 @@ class SerialPort:
             left = deadline - time.monotonic()
             if left <= 0:
                 break
-            ready, _, _ = select.select([self._fd], [], [], left)
-            if not ready:
-                break
-            chunk = os.read(self._fd, size - len(data))
+            try:
+                ready, _, _ = select.select([self._fd], [], [], left)
+                if not ready:
+                    break
+                chunk = os.read(self._fd, size - len(data))
+            except (OSError, ValueError) as exc:
+                raise _port_error(exc) from exc
             if not chunk:
-                break
+                # Readable but empty: the device hung up (cable pulled out).
+                raise CableUnplugged(errno.EIO, UNPLUGGED)
             data += chunk
         return data
 
     def reset_input(self) -> None:
         """Throw away bytes waiting to be read."""
-        termios.tcflush(self._fd, termios.TCIFLUSH)
+        try:
+            termios.tcflush(self._fd, termios.TCIFLUSH)
+        except (termios.error, ValueError) as exc:
+            raise _port_error(exc) from exc
 
     def close(self) -> None:
-        """Close the device."""
-        os.close(self._fd)
+        """Close the device; safe to call twice, and after the cable was pulled out."""
+        if self._fd >= 0:
+            try:
+                os.close(self._fd)
+            except OSError:
+                pass  # already gone with the device; nothing left to release
+            self._fd = -1
 
 
 def open_port(device: str, baud: int = 9600, timeout_s: float = 1.5) -> Result[SerialPort]:

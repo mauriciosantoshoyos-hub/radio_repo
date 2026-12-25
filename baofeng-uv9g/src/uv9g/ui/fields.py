@@ -319,6 +319,8 @@ _ADVICE: dict[str, str] = {
         "supplementary-groups, run guix system reconfigure, then log out and back in."),
     "port_busy": "Another program (CHIRP, for example) has the port open. Close it and try again.",
     "port_error": "Unplug the cable, plug it back in, press Refresh and try again.",
+    "unplugged": ("If this happened during a write, write again before using the radio; "
+                  "the backup made before the write is in the Backups tab."),
     "no_response": (
         "Check that the radio is on, the cable's screw-on plug is tight, the volume is up and "
         "the right port is chosen. Then turn the radio off and on and try again."),
