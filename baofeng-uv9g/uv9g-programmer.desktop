@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=UV-9G Programmer
+Comment=Program the Baofeng UV-9G radio
+Exec=uv9g-programmer %f
+Terminal=false
+Categories=Utility;HamRadio;
+MimeType=application/octet-stream;
