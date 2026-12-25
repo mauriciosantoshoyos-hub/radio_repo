@@ -43,12 +43,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     import tkinter as tk
 
     from .logs import log_event, setup_logging
-    from .storage import app_paths, load_prefs
+    from .storage import app_paths, checkout_app_dir, load_prefs
     from .ui import dialogs
     from .ui.app import App
     from .ui.theme import apply_scaling, read_xft_dpi, screen_dpi
 
-    paths = app_paths(os.environ, Path.home())
+    paths = app_paths(os.environ, Path.home(), checkout_app_dir())
     holder: list[App] = []
     logger, handler = setup_logging(paths.state, args.debug,
                                     lambda halted: holder[0].on_halt(halted) if holder else None)

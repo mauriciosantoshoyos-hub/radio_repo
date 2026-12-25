@@ -68,6 +68,15 @@ def test_read_edit_write_on_demo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     from uv9g.storage import parse_prefs
     saved = parse_prefs(paths.prefs_file.read_text())
     assert isinstance(saved, Prefs) and saved.theme == "light" and saved.font_pt == 12
+    # Saves and exports start in the exports folder, made on first use; then the folder last saved to.
+    assert app._save_dir() == str(paths.exports) and paths.exports.is_dir()
+    picked = tmp_path / "picked"
+    picked.mkdir()
+    from tkinter import filedialog
+    monkeypatch.setattr(filedialog, "asksaveasfilename",
+                        lambda **k: str(picked / str(k["initialfile"])))
+    app.export_csv_file()
+    assert len(list(picked.glob("*-uv9g-channels.csv"))) == 1 and app._save_dir() == str(picked)
     app.open_lesson("overview")
     assert app.learn.pages[app.learn.index].key == "overview"
     from uv9g.ui.lesson_view import RadioDiagram

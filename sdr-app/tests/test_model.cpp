@@ -43,6 +43,12 @@ void add_model_tests(Suite& s) {
         const auto empty = decode_settings("{}");
         CHECK(c, empty->settings == Settings{});
     }});
+    s.push_back({"settings: recordings go to start.scm's exports folder unless the user chose one", [](Ctx& c) {
+        CHECK(c, recordings_folder(kDefaultRecordingsDir, "/src/radio_repo/sdr-app/exports") ==
+                     "/src/radio_repo/sdr-app/exports");
+        CHECK(c, recordings_folder(kDefaultRecordingsDir, "") == kDefaultRecordingsDir);
+        CHECK(c, recordings_folder("~/radio", "/src/radio_repo/sdr-app/exports") == "~/radio");
+    }});
     s.push_back({"settings: every bad value falls back and is named", [](Ctx& c) {
         const auto d = decode_settings(R"({"vfo_hz": 5, "mode": "FM", "fft_size": 1000, "volume_pct": 300,
             "theme": "blue", "font_size_pt": 40, "sample_rate_hz": 1234567, "deemphasis_us": 60,

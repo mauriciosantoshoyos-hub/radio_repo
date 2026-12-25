@@ -102,3 +102,13 @@ def test_restamped_names_replace_an_old_stamp() -> None:
     assert files.restamped_name(now, "2026-12-24T080000-2-my scanner.img") == "2026-12-25T130645-my scanner.img"
     assert files.safe_name_part("  PSIC P25 ", "system") == "psic-p25"
     assert files.safe_name_part("///", "system") == "system"
+
+
+def test_export_folder_prefers_start_scm_then_checkout() -> None:
+    from pathlib import Path
+
+    data = Path("/home/m/.local/share")
+    assert files.export_folder("/src/radio_repo/ws1040-programmer/exports", None, data) == Path(
+        "/src/radio_repo/ws1040-programmer/exports")
+    assert files.export_folder("", Path("/src/r/ws1040-programmer"), data) == Path("/src/r/ws1040-programmer/exports")
+    assert files.export_folder("", None, data) == data / "ws1040-programmer" / "exports"

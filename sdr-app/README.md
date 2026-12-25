@@ -12,6 +12,8 @@ Not yet tried with a real Dongle or built on Guix; everything was checked with t
 ./start.scm             # pulls the latest main, builds with Guix, starts Aerial (add --sim for the Simulated Device)
 ```
 
+Recordings go to `exports/` in this folder (ignored by git) when started with `start.scm`.
+
 Or build by hand:
 
 ```sh

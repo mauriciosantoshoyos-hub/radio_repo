@@ -11,7 +11,7 @@ Aerial is a desktop receiver for an RTL-SDR USB Dongle. It shows the radio spect
 ## 3. Scope
 
 - **Platform:** Linux on X11 (the user runs Guix System with i3). Built as a Guix package. Other Linux desktops should work but aren't tested.
-- **Starting:** `./start.scm` pulls the latest main, builds the Guix package from `guix.scm` and starts Aerial, passing on its arguments. If the package build fails it builds with CMake inside `guix shell -D -f guix.scm` instead.
+- **Starting:** `./start.scm` pulls the latest main, builds the Guix package from `guix.scm`, sets `AERIAL_EXPORT_DIR` to the checkout's `sdr-app/exports`, and starts Aerial, passing on its arguments. If the package build fails it builds with CMake inside `guix shell -D -f guix.scm` instead.
 - **Hardware:** any RTL2832U Dongle that librtlsdr supports (R820T/R828D tuners are the reference). Receive only, about 24 MHz to 1766 MHz, plus 0.5 to 28.8 MHz with Direct Sampling on Dongles that support it.
 - **Simulated Device:** always available, so the app runs and is tested with no hardware.
 - **Out of scope:** transmitting, digital-voice decoders (DMR, P25), ADS-B or pager decoding, network (rtl_tcp) sources, plugins, Wayland-specific features.
@@ -146,7 +146,7 @@ One program, `aerial`, written in C++23. Four threads:
 - **Record IQ** and **Record Audio** buttons, each with a red dot and elapsed time and size while running.
 - IQ: WAV, 2 channels, 16-bit, at the Sample Rate. Audio: WAV, 1 or 2 channels, 16-bit, 48 kHz. The WAV header is fixed up on stop.
 - File names: `YYYY-MM-DDTHHMMSS-iq-100.100MHz.wav` and `YYYY-MM-DDTHHMMSS-audio-100.100MHz-WFM.wav`. Same second: `-2`, `-3` after the timestamp.
-- Folder: `~/aerial-recordings/` by default (setting `recordings_dir`), created on first use. An **Open folder** button.
+- Folder: the setting `recordings_dir`, created on first use. Its default, `~/aerial-recordings/`, gives way to `$AERIAL_EXPORT_DIR`, which start.scm sets to `<checkout>/sdr-app/exports/` (ignored by git). A folder the user chose is always kept. An **Open folder** button.
 - Disk full or write error: recording stops, keeps what it wrote (header fixed), and a banner says why.
 - IQ recordings stop by themselves at 4 GB (WAV's limit) and start a new file.
 
@@ -190,7 +190,7 @@ All under XDG paths:
 | `settings.json` | `$XDG_CONFIG_HOME/aerial/` (default `~/.config/aerial/`) | JSON, below |
 | `bookmarks.json` | same folder | JSON array of Bookmarks |
 | `aerial.log` + backups | `$XDG_STATE_HOME/aerial/` (default `~/.local/state/aerial/`) | JSON lines |
-| recordings | `recordings_dir` | WAV |
+| recordings | `recordings_dir`, or `<checkout>/sdr-app/exports/` when started by start.scm and the setting is the default | WAV |
 
 `settings.json` fields (unknown fields ignored; a bad value falls back to its default and logs `config.rejected` with the field name):
 
@@ -302,7 +302,7 @@ None right now.
 - PulseAudio simple API for sound (works with PipeWire's PulseAudio layer).
 - WAV for both IQ and audio recordings, so any audio tool or SDR app can open them.
 - US RBDS Program Type names.
-- Recordings go to `~/aerial-recordings/`.
+- Recordings go to the checkout's ignored `sdr-app/exports/` when started by start.scm, else `~/aerial-recordings/`.
 - The Waterfall clears on a hardware retune.
 - The Simulated Device paces itself to real time, so everything behaves as with a Dongle.
 - Ctrl+C or SIGTERM closes Aerial cleanly (recordings finalized, settings saved).
@@ -313,6 +313,7 @@ None right now.
 ## 13. Glossary
 
 - **Dongle:** an RTL-SDR USB receiver.
+- **Exports Folder:** the checkout's ignored `sdr-app/exports/`, where recordings go when Aerial is started by start.scm.
 - **Device:** whatever supplies samples: a Dongle or the Simulated Device.
 - **Simulated Device:** a built-in fake Dongle that makes test signals.
 - **Device Status:** Stopped, Streaming or Error.

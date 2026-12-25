@@ -88,6 +88,7 @@ def test_exports_suggest_timestamp_first_names(window: MainWindow, tmp_path: Pat
 
     QtCore.QSettings.setPath(QtCore.QSettings.Format.IniFormat, QtCore.QSettings.Scope.UserScope,
                              str(tmp_path / "conf"))
+    monkeypatch.setenv("WS1040_EXPORT_DIR", str(tmp_path / "exports"))
     made = o.new_channel(window.history.present, "Fire", 247_088)
     assert not isinstance(made, Err)
     window.apply_edit(made[0])
@@ -98,11 +99,12 @@ def test_exports_suggest_timestamp_first_names(window: MainWindow, tmp_path: Pat
 
     def fake_save(parent: object, title: str, suggested: str, filters: str) -> tuple[str, str]:
         asked.append(suggested)
-        return str(tmp_path / Path(suggested).name), filters
+        return str(tmp_path / "picked" / Path(suggested).name), filters
 
     monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", fake_save)
     channels = next(p for p in window.pages if isinstance(p, pages.ChannelsPage))
     trunking = next(p for p in window.pages if isinstance(p, pages.TrunkingPage))
+    (tmp_path / "picked").mkdir()
     window.nav.setCurrentRow(window.pages.index(channels))
     channels._export()
     window.nav.setCurrentRow(window.pages.index(trunking))
@@ -110,5 +112,7 @@ def test_exports_suggest_timestamp_first_names(window: MainWindow, tmp_path: Pat
     stamp = r"\d{4}-\d{2}-\d{2}T\d{6}-"
     assert re.fullmatch(stamp + "ws1040-channels.csv", Path(asked[0]).name)
     assert re.fullmatch(stamp + "ws1040-talkgroups-[a-z0-9-]+.csv", Path(asked[1]).name)
-    assert all((tmp_path / Path(a).name).exists() for a in asked)
-    assert Path(asked[1]).parent == tmp_path  # the folder of the last export is remembered
+    assert Path(asked[0]).parent == tmp_path / "exports"  # first save starts in the exports folder
+    assert (tmp_path / "exports").is_dir()  # made on first use
+    assert all((tmp_path / "picked" / Path(a).name).exists() for a in asked)
+    assert Path(asked[1]).parent == tmp_path / "picked"  # then the folder last saved to is remembered

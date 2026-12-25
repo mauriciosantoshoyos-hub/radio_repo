@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 from ws1040.core.files import stamped_name
 from ws1040.learn import lessons as L
 from ws1040.learn.hardware import PARTS, Part, Shape, part_at
+from ws1040.ui import exportdir
 from ws1040.ui.pages import Page
 from ws1040.ui.theme import Palette
 
@@ -371,9 +372,10 @@ class LearnPage(Page):
         if lesson is None:
             return
         default = stamped_name(datetime.now(), f"ws1040-{lesson.key}.html")
-        start = Path(str(self.settings.value("last_dir", str(Path.home())))) / default
-        path, _ = QFileDialog.getSaveFileName(self, "Save lesson", str(start), "Web page (*.html)")
+        path, _ = QFileDialog.getSaveFileName(self, "Save lesson", exportdir.save_path(self.settings, default),
+                                              "Web page (*.html)")
         if path:
+            exportdir.remember(self.settings, path)
             css = L.page_css("#1d2730", "#5d6b78", "#0b7a75", "#e8ecf0", "#c9d1d9", "#e3f4f2", "#fdf0e2")
             page = (f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>{escape(lesson.title)}</title>"
                     f"<style>body{{font-family:sans-serif;max-width:900px;margin:24px auto;}}{css}</style></head>"

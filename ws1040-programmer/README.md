@@ -14,6 +14,8 @@ Not yet tried on a real scanner. Every write saves a backup first, in `~/.local/
 ./ws1040-programmer/start.scm            # or: guile start.scm, from anywhere
 ```
 
+Exports and saves go to `exports/` in this folder (ignored by git) when started with `start.scm`.
+
 It pulls the latest main (or clones radio_repo into `~/src/radio_repo`, or `$RADIO_REPO_DIR`), builds the app with Guix and starts it. Pass a memory file to open it: `./start.scm my-scanner.img`.
 
 ## St. Lucie County channel lists

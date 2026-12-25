@@ -245,4 +245,8 @@ Settings with_sample_rate(Settings settings, Hz rate) {
     return tune(std::move(settings), settings.vfo_hz);
 }
 
+std::string recordings_folder(const std::string& setting, const std::string& export_dir) {
+    return setting == kDefaultRecordingsDir && !export_dir.empty() ? export_dir : setting;
+}
+
 }  // namespace aerial

@@ -13,6 +13,8 @@ Not yet tried on a real radio. It backs the radio up before every write; keep th
 ./start.scm --demo     # same, with the built-in Demo radio
 ```
 
+Saves, CSV exports and diagnostics go to `exports/` in this folder (ignored by git) when started with `start.scm`.
+
 It uses the checkout it sits in, or clones the repo to `~/src/radio_repo` (or `$RADIO_REPO_DIR`). If the Guix build fails it starts from the sources instead.
 
 ## Run by hand

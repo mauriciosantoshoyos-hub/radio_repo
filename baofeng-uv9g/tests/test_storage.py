@@ -22,6 +22,15 @@ def test_paths_follow_xdg() -> None:
     assert p.config == Path("/c/uv9g-programmer")
     assert p.state == Path("/home/m/.local/state/uv9g-programmer")
     assert p.backups == Path("/home/m/.local/share/uv9g-programmer/backups")
+    assert p.exports == Path("/home/m/.local/share/uv9g-programmer/exports")
+
+
+def test_exports_folder_prefers_start_scm_then_checkout() -> None:
+    home = Path("/home/m")
+    env = {"UV9G_EXPORT_DIR": "/src/radio_repo/baofeng-uv9g/exports"}
+    assert app_paths(env, home).exports == Path("/src/radio_repo/baofeng-uv9g/exports")
+    assert app_paths({}, home, Path("/src/r/baofeng-uv9g")).exports == Path("/src/r/baofeng-uv9g/exports")
+    assert app_paths({"UV9G_EXPORT_DIR": "relative"}, home).exports == home / ".local/share/uv9g-programmer/exports"
 
 
 def test_stamped_names() -> None:

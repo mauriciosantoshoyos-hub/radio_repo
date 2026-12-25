@@ -133,7 +133,7 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 ### 5.12 CSV
 
 - Channels: `Name, Frequency, Mode, Squelch, Tone/code, Scan lists, Priority, Lockout, Delay, Delay time, Attenuator, AudioBoost, Alarm, LED color`. Talkgroups: `Name, ID, Type, Scan lists, Priority, Lockout, Delay, Delay time, AudioBoost, Alarm, LED color`.
-- **Export names:** the save dialog suggests a timestamp-first name in the folder last used, so one click saves: `<timestamp>-ws1040-channels.csv`, and `<timestamp>-ws1040-talkgroups-<system>.csv` (system name in lower case, letters, digits and dashes). The name can still be changed.
+- **Export names:** the save dialog suggests a timestamp-first name in the exports folder (or the folder last saved to), so one click saves: `<timestamp>-ws1040-channels.csv`, and `<timestamp>-ws1040-talkgroups-<system>.csv` (system name in lower case, letters, digits and dashes). The name can still be changed.
 - Import needs a header row. Only Name and Frequency (or Name and ID) are required. Blank cells keep defaults. Bad rows are skipped and listed by row number; good rows are added.
 
 ### 5.13 V-Scanner page
@@ -157,7 +157,7 @@ One program, `ws1040-programmer`, written in Python with PySide6.
   1. Finds the radio_repo checkout: `$RADIO_REPO_DIR`, else the checkout the script sits in, else `~/src/radio_repo`.
   2. Clones the repo when it is missing; otherwise pulls the latest `main` with `--ff-only`. A failed pull (offline, local edits) prints a line and goes on with the files already there. A failed clone stops with a reason.
   3. Builds with `guix build -f ws1040-programmer/guix.scm` (Guix rebuilds only when the code changed). A failed build stops; the build's own messages say why.
-  4. Starts the built program, passing its arguments on (so `./start.scm my.img` opens that file).
+  4. Sets `WS1040_EXPORT_DIR` to `<checkout>/ws1040-programmer/exports`, then starts the built program, passing its arguments on (so `./start.scm my.img` opens that file).
 - git comes from the profile, or from `guix shell git` when it is not installed. Without Guix the script stops and says so.
 
 ### 5.16 First launch
@@ -190,13 +190,14 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 
 | What | Where | Format |
 |---|---|---|
-| Settings | `$XDG_CONFIG_HOME/ws1040-programmer/ws1040-programmer.ini` | Qt INI: `theme` (`light`/`dark`), `font_pt`, `port`, `last_dir`, `page`, `geometry`, `learn_offered`, `learn_done`, `learn_current` |
+| Settings | `$XDG_CONFIG_HOME/ws1040-programmer/ws1040-programmer.ini` | Qt INI: `theme` (`light`/`dark`), `font_pt`, `port`, `last_dir` (Open's folder), `export_dir` (folder last saved to), `page`, `geometry`, `learn_offered`, `learn_done`, `learn_current` |
 | Backups | `$XDG_DATA_HOME/ws1040-programmer/backups/<timestamp>-ws1040-backup.img` | plain 65,408-byte Image |
 | Logs | `$XDG_STATE_HOME/ws1040-programmer/ws1040-programmer.log` | JSON lines |
-| Exports and saves | wherever the user picks; suggested `<timestamp>-ws1040-channels.csv`, `<timestamp>-ws1040-talkgroups-<system>.csv`, `<timestamp>-ws1040.img`, `<timestamp>-ws1040-<lesson>.html`, `<timestamp>-ws1040-vscanner-NN.img` | CSV, Image or PSREdit500 `.bin`, HTML |
+| Exports folder | `$WS1040_EXPORT_DIR` (start.scm sets `<checkout>/ws1040-programmer/exports/`); else `exports/` in this folder when run from a checkout; else `$XDG_DATA_HOME/ws1040-programmer/exports/`. Made on first use; ignored by git (`.gitignore`). | where every save and export dialog starts, until the user saves somewhere else (remembered as `export_dir`) |
+| Exports and saves | the user picks, starting in the exports folder; suggested `<timestamp>-ws1040-channels.csv`, `<timestamp>-ws1040-talkgroups-<system>.csv`, `<timestamp>-ws1040.img`, `<timestamp>-ws1040-<lesson>.html`, `<timestamp>-ws1040-vscanner-NN.img` | CSV, Image or PSREdit500 `.bin`, HTML |
 | Theme arrows | `$XDG_CACHE_HOME/ws1040-programmer/arrows-<theme>/` | two small SVGs |
 
-Timestamps are local time, `YYYY-MM-DDTHHMMSS`; a clash in the same second adds `-2`, `-3` after the stamp. Backups are never deleted by the app.
+Timestamps are local time, `YYYY-MM-DDTHHMMSS`; a clash in the same second adds `-2`, `-3` after the stamp. Backups are never deleted by the app, and stay in the data folder rather than the exports folder, so cleaning the checkout can never remove them.
 
 ## 7. Logging
 
@@ -212,7 +213,7 @@ Timestamps are local time, `YYYY-MM-DDTHHMMSS`; a clash in the same second adds 
 
 - **Wire:** documented command bytes, Block check, stream round trip (property test), leading noise, bad check, short stream, reply finding with bad frames.
 - **Image and files:** Checksum rule on the default Image, size and signature errors, `.bin` round trip, timestamp names and clashes, a fresh stamp replacing an old one, safe name parts.
-- **Export names (window):** Channel and Talkgroup CSV exports suggest timestamp-first names, save there, and remember the folder.
+- **Export names (window):** Channel and Talkgroup CSV exports suggest timestamp-first names in the exports folder (made on first use), save there, and then remember the folder last saved to. Exports folder choice: start.scm's variable, then the checkout, then the data folder.
 - **Settings:** defaults read back, flags and bit groups keep neighbors, inverted flag, range and text errors, Lockouts packed ascending and capped, SAME alert bits (Siren 4 = `0x0A`), LED presets, frequency parsing (step, range, cellular block).
 - **Objects:** new Channel bytes and slot, deleted slot reused and zeroed, Motorola 10-slot chain from the top, EDACS 4-slot chain, LCN straddling two slots, Talkgroup record and System delete, Duplicate zeroes hits, type change across families both ways, Searches and Sweepers, Scan List bits, Talkgroup ID formats round trip, Wildcard, squelch codes, Checks, Hit Counts left out of verify, Channel and Talkgroup CSV.
 - **Start script:** run by hand with stand-ins for `guix` and the app: inside a checkout (pull, build, start with an argument) and from elsewhere (fresh clone, build, start). Not yet run with real Guix.
@@ -256,6 +257,7 @@ None right now.
 - **Channel:** a conventional frequency object (kind 0).
 - **Chain:** the slots a multi-slot Object uses, linked through the Object Table.
 - **Checksum:** the LE16 at `0x06FB` covering `0x0000..0x06FA`.
+- **Exports Folder:** the ignored `exports/` folder where save and export dialogs start.
 - **Field:** one setting's location and rules; the window's forms are built from Fields.
 - **Folder:** one of the 21 V-Scanner saved memories.
 - **Hit Count:** a counter the scanner keeps per object.

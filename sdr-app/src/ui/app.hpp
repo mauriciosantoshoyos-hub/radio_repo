@@ -56,6 +56,8 @@ private:
     void apply(const Settings& next, const UiState& next_ui, const std::vector<Action>& actions, double now_s);
     void push_engine_settings();
     void run_action(const Action& a, double now_s);
+    /// The recordings folder now in force (the setting, or start.scm's exports folder).
+    std::filesystem::path recordings_path() const;
     void tick_scanner(double now_s);
     void save_bookmarks();
     void banner(std::string text, bool error, double now_s);

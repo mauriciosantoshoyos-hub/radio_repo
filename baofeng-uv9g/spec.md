@@ -155,7 +155,7 @@ Every Read and every Write saves a Backup in `$XDG_DATA_HOME/uv9g-programmer/bac
 1. **Find the Checkout:** the radio_repo checkout it sits in; otherwise `$RADIO_REPO_DIR`, else `~/src/radio_repo`.
 2. **Clone or pull:** clone the repo there if it's missing; otherwise `git pull --ff-only origin main`. A failed pull (offline, local commits) is reported and the copy already there is used. Uses `guix shell git` when git isn't installed.
 3. **Build:** `guix build -f baofeng-uv9g/guix.scm`. Guix reuses the last build when nothing changed.
-4. **Start:** run the built `uv9g-programmer`, passing on the arguments.
+4. **Start:** set `UV9G_EXPORT_DIR` to `<checkout>/baofeng-uv9g/exports`, then run the built `uv9g-programmer`, passing on the arguments.
 5. **Build failed:** start from the sources with `guix shell python python:tk` instead, so the app still opens.
 6. **No Guix on PATH, or the clone fails:** a one-line error and exit status 1.
 
@@ -192,13 +192,15 @@ A plain summary of the law for using the UV-9G under a GMRS license. Every rule 
 
 | File | Location | Format |
 |---|---|---|
-| Preferences | `$XDG_CONFIG_HOME/uv9g-programmer/prefs.json` | JSON: `theme` (light/dark), `font_pt` (7–28), `port` (device path or `demo`), `verify_after_write`, `show_connect_steps`, `show_empty`, `last_dir`, `geometry`, `tutorial_offered` |
+| Preferences | `$XDG_CONFIG_HOME/uv9g-programmer/prefs.json` | JSON: `theme` (light/dark), `font_pt` (7–28), `port` (device path or `demo`), `verify_after_write`, `show_connect_steps`, `show_empty`, `last_dir` (Open's folder), `export_dir` (folder last saved or exported to), `geometry`, `tutorial_offered` |
 | Backups | `$XDG_DATA_HOME/uv9g-programmer/backups/<timestamp>-uv9g-read.img`, `…-uv9g-before-write.img` | Image File |
 | Log | `$XDG_STATE_HOME/uv9g-programmer/uv9g-programmer.log` | JSON lines |
 | Rotated logs | same folder, `<timestamp>-uv9g-programmer.log` | JSON lines |
-| Diagnostics | user picks; `<timestamp>-uv9g-programmer-diagnostics.zip` | logs + versions, no Preferences or images |
+| Exports folder | `$UV9G_EXPORT_DIR` (start.scm sets `<checkout>/baofeng-uv9g/exports/`); else `exports/` in this folder when run from a checkout; else `$XDG_DATA_HOME/uv9g-programmer/exports/`. Made on first use; ignored by git (`.gitignore`). | where Save as, Export CSV and Save diagnostics start, until the user saves somewhere else (`export_dir`) |
+| Saved images and CSV | user picks, starting in the exports folder; `<timestamp>-uv9g.img`, `<timestamp>-uv9g-channels.csv` | Image File, CSV |
+| Diagnostics | user picks, starting in the exports folder; `<timestamp>-uv9g-programmer-diagnostics.zip` | logs + versions, no Preferences or images |
 
-Timestamps: `YYYY-MM-DDTHHMMSS`, local time; a clash in the same second adds `-2`, `-3`.
+Timestamps: `YYYY-MM-DDTHHMMSS`, local time; a clash in the same second adds `-2`, `-3`. Backups stay in the data folder, not the exports folder, so cleaning the checkout can never remove them.
 
 ## 7. Logging
 
@@ -324,5 +326,6 @@ None right now. Unverified facts (need a real radio): the exact Settings meaning
 - **Slot:** one of the 128 memory positions, 0–127; empty, a Channel, or unreadable.
 - **Unsaved Changes:** differences between the Document and the last save, read or open.
 - **Verify:** reading written blocks back and comparing.
+- **Exports Folder:** the ignored `exports/` folder where saves and exports start.
 - **View Buttons:** the always-visible text size and theme buttons in the header.
 - **Write:** putting the Image into the radio.

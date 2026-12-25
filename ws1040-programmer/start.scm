@@ -103,4 +103,6 @@ Build messages go to the terminal; only the store path is read."
 
 (let ((dir (checkout-dir)))
   (update! dir)
+  ;; Exports and saves default to the checkout's ignored ws1040-programmer/exports folder.
+  (setenv "WS1040_EXPORT_DIR" (string-append dir "/" app-dir "/exports"))
   (start! (build dir) (cdr (command-line))))

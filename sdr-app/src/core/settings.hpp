@@ -19,6 +19,12 @@ inline constexpr int kFontMinPt = 7;
 inline constexpr int kFontMaxPt = 24;
 inline constexpr int kFontDefaultPt = 11;
 
+/// The built-in recordings folder, used when start.scm gives no exports folder.
+inline constexpr const char* kDefaultRecordingsDir = "~/aerial-recordings";
+
+/// Environment variable start.scm sets to the checkout's sdr-app/exports folder (ignored by git).
+inline constexpr const char* kExportDirEnv = "AERIAL_EXPORT_DIR";
+
 /// Every saved setting. Field names match settings.json, units are in the names.
 struct Settings {
     int version = 1;
@@ -52,7 +58,7 @@ struct Settings {
     Theme theme = Theme::Dark;
     int font_size_pt = kFontDefaultPt;
     int sidebar_px = 340;
-    std::string recordings_dir = "~/aerial-recordings";
+    std::string recordings_dir = kDefaultRecordingsDir;
     int scan_dwell_ms = 150;
     int scan_hang_ms = 2000;
     bool log_debug = false;
@@ -103,5 +109,11 @@ Settings with_direct_sampling(Settings settings, DirectSampling ds);
 /// @param settings current settings.
 /// @param rate the new Sample Rate.
 Settings with_sample_rate(Settings settings, Hz rate);
+
+/// Return the folder recordings go to: the user's chosen folder, except that the built-in
+/// default gives way to the exports folder start.scm names, so recordings stay in the checkout.
+/// @param setting the recordings_dir setting.
+/// @param export_dir the value of kExportDirEnv, or "" when unset.
+std::string recordings_folder(const std::string& setting, const std::string& export_dir);
 
 }  // namespace aerial

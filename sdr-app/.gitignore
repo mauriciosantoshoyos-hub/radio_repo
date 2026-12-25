@@ -1,3 +1,6 @@
 /build/
 /.cache/
 compile_commands.json
+
+# Recordings the app makes by default (see spec.md)
+/exports/

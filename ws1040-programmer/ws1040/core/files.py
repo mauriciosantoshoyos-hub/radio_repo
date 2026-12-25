@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from datetime import datetime
 from enum import Enum
+from pathlib import Path
 
 from ws1040.core.image import IMAGE_SIZE, validate_image
 from ws1040.core.result import Err, Result
@@ -107,3 +108,26 @@ def safe_name_part(text: str, fallback: str) -> str:
     """
     part = re.sub(r"[^A-Za-z0-9]+", "-", text).strip("-").lower()
     return part or fallback
+
+
+#: Environment variable start.scm sets to the checkout's ws1040-programmer/exports folder.
+EXPORT_ENV = "WS1040_EXPORT_DIR"
+
+
+def export_folder(env_value: str, app_dir: Path | None, data_home: Path) -> Path:
+    """Return the folder exports and saves go to unless the user picks another.
+
+    Kept inside the app's folder of the git checkout (ignored by git) when the app
+    knows where that is, so exports stay tidy and out of the repo history.
+
+    Args:
+        env_value: The value of `EXPORT_ENV` ("" when unset); set by start.scm.
+        app_dir: The ws1040-programmer folder of a git checkout the code runs from,
+            or None when running from an installed build.
+        data_home: The XDG data folder, used when neither of the above is known.
+    """
+    if env_value:
+        return Path(env_value)
+    if app_dir is not None:
+        return app_dir / "exports"
+    return data_home / "ws1040-programmer" / "exports"

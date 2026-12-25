@@ -32,11 +32,13 @@ class Paths:
         config: Holds prefs.json.
         data: Holds backups/.
         state: Holds the logs.
+        exports: Where saves and exports go unless the user picks another folder.
     """
 
     config: Path
     data: Path
     state: Path
+    exports: Path
 
     @property
     def prefs_file(self) -> Path:
@@ -49,22 +51,46 @@ class Paths:
         return self.data / "backups"
 
 
-def app_paths(env: Mapping[str, str], home: Path) -> Paths:
+#: Environment variable start.scm sets to the checkout's baofeng-uv9g/exports folder.
+EXPORT_ENV = "UV9G_EXPORT_DIR"
+
+
+def app_paths(env: Mapping[str, str], home: Path, app_dir: Optional[Path] = None) -> Paths:
     """Return the app's folders from XDG variables.
+
+    Exports go to `EXPORT_ENV` when set (start.scm points it at the checkout's
+    ignored exports folder), else to ``exports`` in the app folder of the checkout
+    the code runs from, else to ``exports`` in the data folder.
 
     Args:
         env: Environment variables.
         home: The user's home folder, for the XDG defaults.
+        app_dir: The baofeng-uv9g folder of the git checkout the code runs from, or
+            None for an installed build.
     """
     def base(var: str, default: str) -> Path:
         value = env.get(var, "")
         return Path(value) if value and os.path.isabs(value) else home / default
 
+    data = base("XDG_DATA_HOME", ".local/share") / APP_ID
+    chosen = env.get(EXPORT_ENV, "")
+    if chosen and os.path.isabs(chosen):
+        exports = Path(chosen)
+    else:
+        exports = app_dir / "exports" if app_dir is not None else data / "exports"
     return Paths(
         config=base("XDG_CONFIG_HOME", ".config") / APP_ID,
-        data=base("XDG_DATA_HOME", ".local/share") / APP_ID,
+        data=data,
         state=base("XDG_STATE_HOME", ".local/state") / APP_ID,
+        exports=exports,
     )
+
+
+def checkout_app_dir() -> Optional[Path]:
+    """Return the baofeng-uv9g folder when the code runs from a git checkout, else None."""
+    app_dir = Path(__file__).resolve().parents[2]
+    in_checkout = (app_dir / "pyproject.toml").exists() and (app_dir.parent / ".git").exists()
+    return app_dir if in_checkout else None
 
 
 def stamp(now: datetime) -> str:
@@ -105,6 +131,7 @@ class Prefs:
         show_connect_steps: Show the cable steps before Read and Write.
         show_empty: Show empty slots in the channel table.
         last_dir: Folder of the last opened or saved file.
+        export_dir: Folder the user last saved or exported to; empty means the exports folder.
         geometry: Window size and place, as Tk gives it.
         tutorial_offered: The first-launch offer to open the tutorial was shown.
     """
@@ -116,6 +143,7 @@ class Prefs:
     show_connect_steps: bool = True
     show_empty: bool = True
     last_dir: str = ""
+    export_dir: str = ""
     geometry: str = ""
     tutorial_offered: bool = False
 

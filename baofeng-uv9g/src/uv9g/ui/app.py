@@ -624,8 +624,11 @@ class App:
         default = stamped_name(datetime.now(), "uv9g.img", [])
         path = filedialog.asksaveasfilename(parent=self.root, title="Save radio image",
                                             defaultextension=".img", filetypes=FILE_TYPES,
-                                            initialdir=self._dir(), initialfile=default)
-        return isinstance(path, str) and bool(path) and self._save_to(path)
+                                            initialdir=self._save_dir(), initialfile=default)
+        if not (isinstance(path, str) and path and self._save_to(path)):
+            return False
+        self._remember_save_dir(path)
+        return True
 
     def _save_to(self, path: str) -> bool:
         if self.channels.editor.has_pending():
@@ -673,13 +676,14 @@ class App:
         default = stamped_name(datetime.now(), "uv9g-channels.csv", [])
         path = filedialog.asksaveasfilename(parent=self.root, title="Export channels",
                                             defaultextension=".csv", filetypes=CSV_TYPES,
-                                            initialdir=self._dir(), initialfile=default)
+                                            initialdir=self._save_dir(), initialfile=default)
         if not path:
             return
         result = write_atomic(Path(path), export_csv(rows).encode("utf-8"))
         if isinstance(result, Err):
             self._fail("Couldn't export", result, "file.save_failed")
         else:
+            self._remember_save_dir(path)
             self.status(f"Exported {len(rows)} channels to {Path(path).name}.")
 
     def _dir(self) -> str:
@@ -687,6 +691,21 @@ class App:
 
     def _remember_dir(self, path: str) -> None:
         self.prefs = replace(self.prefs, last_dir=str(Path(path).parent))
+        self._save_prefs()
+
+    def _save_dir(self) -> str:
+        # Saves and exports start in the folder last saved to, else the app's exports
+        # folder (ignored by git in a checkout), made on first use.
+        if self.prefs.export_dir and Path(self.prefs.export_dir).is_dir():
+            return self.prefs.export_dir
+        try:
+            self.paths.exports.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            return str(Path.home())
+        return str(self.paths.exports)
+
+    def _remember_save_dir(self, path: str) -> None:
+        self.prefs = replace(self.prefs, export_dir=str(Path(path).parent))
         self._save_prefs()
 
     # ----- backups --------------------------------------------------------
@@ -1078,10 +1097,11 @@ class App:
         """Zip the logs and version details for a bug report."""
         name = stamped_name(datetime.now(), "uv9g-programmer-diagnostics.zip", [])
         path = filedialog.asksaveasfilename(parent=self.root, title="Save diagnostics",
-                                            initialfile=name, initialdir=self._dir(),
+                                            initialfile=name, initialdir=self._save_dir(),
                                             defaultextension=".zip")
         if not path:
             return
+        self._remember_save_dir(path)
         try:
             with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
                 for log in sorted(self.paths.state.glob("*.log")):

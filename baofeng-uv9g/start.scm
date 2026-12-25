@@ -108,6 +108,8 @@
          (guix-file (string-append checkout "/" app-folder "/guix.scm")))
     (unless (file-exists? guix-file)
       (fail guix-file " is missing"))
+    ;; Saves and exports default to the checkout's ignored baofeng-uv9g/exports folder.
+    (setenv "UV9G_EXPORT_DIR" (string-append checkout "/" app-folder "/exports"))
     (let* ((store (build-package guix-file))
            (program (and store (string-append store "/bin/uv9g-programmer"))))
       (if (and program (file-exists? program))

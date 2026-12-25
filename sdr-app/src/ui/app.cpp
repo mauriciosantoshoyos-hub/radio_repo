@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 
 #include "bands.hpp"
 #include "files.hpp"
@@ -111,8 +112,13 @@ void App::flush() {
     }
 }
 
+std::filesystem::path App::recordings_path() const {
+    const char* env = std::getenv(kExportDirEnv);
+    return expand_home(recordings_folder(settings_.recordings_dir, env != nullptr ? env : ""));
+}
+
 void App::run_action(const Action& a, double now_s) {
-    const std::filesystem::path rec_dir = expand_home(settings_.recordings_dir);
+    const std::filesystem::path rec_dir = recordings_path();
     switch (a.kind) {
         case ActionKind::Start:
             if (log_.halted()) {
@@ -280,7 +286,7 @@ void App::frame(const Fonts& fonts, float dpi, double now_s) {
                        scan_,
                        log_.halted(),
                        log_.dir().string(),
-                       expand_home(settings_.recordings_dir).string(),
+                       recordings_path().string(),
                        dpi,
                        now_s};
 

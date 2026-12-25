@@ -42,7 +42,7 @@ from ws1040.core.objects import used_slots
 from ws1040.core.result import Err
 from ws1040.shell import transfer
 from ws1040.shell.serialport import Port, list_ports
-from ws1040.ui import device, learnpage, pages, panel, theme
+from ws1040.ui import device, exportdir, learnpage, pages, panel, theme
 
 NAV = (
     ("◉  Overview", "overview"),
@@ -503,10 +503,9 @@ class MainWindow(QMainWindow):
 
     def save_as(self) -> None:
         """Save to a new file; .bin saves the PSREdit500 layout."""
-        start = Path(str(self.settings.value("last_dir", str(Path.home()))))
         suggested = restamped_name(datetime.now(), self.path.name if self.path else "ws1040.img")
         name, _ = QFileDialog.getSaveFileName(
-            self, "Save memory file", str(start / suggested),
+            self, "Save memory file", exportdir.save_path(self.settings, suggested),
             "Memory image (*.img);;PSREdit500 file (*.bin)",
         )
         if not name:
@@ -514,7 +513,7 @@ class MainWindow(QMainWindow):
         path = Path(name)
         if path.suffix.lower() not in (".img", ".bin"):
             path = path.with_suffix(".img")
-        self.settings.setValue("last_dir", str(path.parent))
+        exportdir.remember(self.settings, str(path))
         if self._write_file(path, format_for_name(path.name)):
             self.path, self.fmt = path, format_for_name(path.name)
             self._status()

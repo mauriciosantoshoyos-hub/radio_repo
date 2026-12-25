@@ -36,6 +36,7 @@ from ws1040.core.result import Err
 from ws1040.core.vscanner import FOLDER_COUNT, FolderInfo, image_to_folder
 from ws1040.shell import transfer
 from ws1040.shell.serialport import Port, SerialPort
+from ws1040.ui import exportdir
 from ws1040.ui.pages import Page
 from ws1040.ui.widgets import LcdScreen
 
@@ -406,9 +407,12 @@ class VScannerPage(Page):
         from datetime import datetime
 
         default = stamped_name(datetime.now(), f"ws1040-vscanner-{n:02d}.img")
-        path, _ = QFileDialog.getSaveFileName(self, "Save folder", default, "Memory images (*.img)")
+        settings = exportdir.app_settings()
+        path, _ = QFileDialog.getSaveFileName(self, "Save folder", exportdir.save_path(settings, default),
+                                              "Memory images (*.img)")
         if not path:
             return
+        exportdir.remember(settings, path)
 
         def work(port: Port, progress: transfer.Progress, stage: transfer.Stage) -> object:
             stage(f"Reading folder {n:02d}")

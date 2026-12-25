@@ -5,3 +5,6 @@ __pycache__/
 .hypothesis/
 build/
 *.egg-info/
+
+# Saves and exports the app makes by default (see spec.md, Settings and saved files)
+/exports/
