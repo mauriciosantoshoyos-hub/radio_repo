@@ -2,6 +2,8 @@
 
 Read, edit and write the programming of a Baofeng UV-9G radio on Linux. What it does and why: [spec.md](spec.md).
 
+New to radios? Open the Learn tab (or press F1) for a step-by-step tutorial, and the GMRS Rules tab for the law with links.
+
 Not yet tried on a real radio. It backs the radio up before every write; keep those backups.
 
 ## Start (one step)
