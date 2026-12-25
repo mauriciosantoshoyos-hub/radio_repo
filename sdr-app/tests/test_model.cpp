@@ -3,6 +3,7 @@
 #include "../src/core/bookmarks.hpp"
 #include "../src/core/colormap.hpp"
 #include "../src/core/scanner.hpp"
+#include "../src/core/outputs.hpp"
 #include "../src/core/settings.hpp"
 #include "../src/core/squelch.hpp"
 #include "../src/core/view.hpp"
@@ -48,6 +49,28 @@ void add_model_tests(Suite& s) {
                      "/src/radio_repo/sdr-app/exports");
         CHECK(c, recordings_folder(kDefaultRecordingsDir, "") == kDefaultRecordingsDir);
         CHECK(c, recordings_folder("~/radio", "/src/radio_repo/sdr-app/exports") == "~/radio");
+    }});
+    s.push_back({"outputs: the saved output is used, or System default when it's gone", [](Ctx& c) {
+        const std::vector<OutputDevice> outs{{"alsa_output.usb-Focusrite", "Scarlett 2i2 USB"},
+                                             {"alsa_output.pci-hdmi", "HDMI Audio"}};
+        CHECK(c, choose_output("", outs, true).sink.empty() && !choose_output("", outs, true).fell_back);
+        CHECK(c, choose_output("alsa_output.pci-hdmi", outs, true).sink == "alsa_output.pci-hdmi");
+        const auto gone = choose_output("bluez_sink.headphones", outs, true);
+        CHECK(c, gone.sink.empty() && gone.fell_back);
+        const auto early = choose_output("bluez_sink.headphones", {}, false);  // no list yet: try it as is
+        CHECK(c, early.sink == "bluez_sink.headphones" && !early.fell_back);
+        CHECK(c, output_label("", outs) == kSystemDefaultOutput);
+        CHECK(c, output_label("alsa_output.usb-Focusrite", outs) == "Scarlett 2i2 USB");
+        CHECK(c, output_label("bluez_sink.headphones", outs) == "bluez_sink.headphones (not connected)");
+        CHECK(c, output_label("x", {{"x", ""}}) == "x");
+        CHECK(c, fallback_notice("bluez_sink.headphones").find("bluez_sink.headphones") != std::string::npos);
+    }});
+    s.push_back({"settings: the sound output is saved and read back", [](Ctx& c) {
+        Settings a;
+        a.audio_output = "alsa_output.usb-Focusrite";
+        const auto d = decode_settings(encode_settings(a));
+        CHECK(c, d.has_value() && d->settings.audio_output == "alsa_output.usb-Focusrite");
+        CHECK(c, Settings{}.audio_output.empty());
     }});
     s.push_back({"settings: every bad value falls back and is named", [](Ctx& c) {
         const auto d = decode_settings(R"({"vfo_hz": 5, "mode": "FM", "fft_size": 1000, "volume_pct": 300,

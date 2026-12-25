@@ -59,6 +59,7 @@ struct Settings {
     int font_size_pt = kFontDefaultPt;
     int sidebar_px = 340;
     std::string recordings_dir = kDefaultRecordingsDir;
+    std::string audio_output;  ///< sound output (PulseAudio sink name); "" = System default
     int scan_dwell_ms = 150;
     int scan_hang_ms = 2000;
     bool log_debug = false;

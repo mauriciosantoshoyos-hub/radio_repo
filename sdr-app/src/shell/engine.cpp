@@ -22,6 +22,7 @@ constexpr std::size_t kMaxPendingRows = 240;
 Engine::Engine(Logger& log) : log_(log) {
     dsp_ = std::jthread([this](std::stop_token st) { dsp_loop(st); });
     audio_ = std::jthread([this](std::stop_token st) { audio_loop(st); });
+    watch_ = std::jthread([this](std::stop_token st) { watch_outputs(st); });
 }
 
 Engine::~Engine() {
@@ -30,8 +31,10 @@ Engine::~Engine() {
     stop_audio_recording();
     dsp_.request_stop();
     audio_.request_stop();
+    watch_.request_stop();
     q_cv_.notify_all();
     a_cv_.notify_all();
+    w_cv_.notify_all();
 }
 
 void Engine::set_device(const DeviceSettings& settings) {
@@ -93,6 +96,34 @@ void Engine::notify(std::string text, bool error) {
 }
 
 void Engine::retry_audio() { audio_retry_.store(true); }
+
+void Engine::set_audio_output(const std::string& sink) {
+    const std::lock_guard lock(mu_);
+    if (sink == want_output_) return;
+    want_output_ = sink;
+    output_changed_.store(true);
+}
+
+void Engine::watch_outputs(std::stop_token st) {
+    // Ask the server for its outputs every 2 s, so plugging in or removing a device
+    // shows in the dropdown (and a vanished output falls back to the default).
+    while (!st.stop_requested()) {
+        auto listed = list_outputs();
+        bool changed = false;
+        {
+            const std::lock_guard lock(mu_);
+            std::vector<OutputDevice> now = listed ? std::move(*listed) : std::vector<OutputDevice>{};
+            if (snap_.outputs_known != listed.has_value() || now != snap_.outputs) {
+                snap_.outputs = std::move(now);
+                snap_.outputs_known = listed.has_value();
+                changed = true;
+            }
+        }
+        if (changed) output_changed_.store(true);
+        std::unique_lock lock(w_mu_);
+        w_cv_.wait_for(lock, st, std::chrono::seconds(2), [] { return false; });
+    }
+}
 
 void Engine::source_loop(std::stop_token st) {
     DeviceSettings want;
@@ -239,24 +270,58 @@ void Engine::dsp_loop(std::stop_token st) {
 
 void Engine::audio_loop(std::stop_token st) {
     std::unique_ptr<AudioOut> out;
-    const auto open = [&] {
-        auto a = open_audio();
+    std::string target;    // the sink to open ("" = System default)
+    std::string notified;  // the saved output we last said isn't connected
+    const auto set_state = [&](bool ok, const std::string& error, const std::string& sink) {
         const std::lock_guard lock(mu_);
+        snap_.audio_ok = ok;
+        snap_.audio_error = error;
+        snap_.audio_output_in_use = sink;
+    };
+    const auto open = [&] {
+        out.reset();
+        auto a = open_audio(target);
+        std::string used = target;
+        if (!a && !target.empty()) {
+            // The chosen output refused (unplugged a moment ago, say): play through the default.
+            log_.log(LogLevel::Warn, "audio.output_refused", a.error().message, {{"output", target}});
+            a = open_audio("");
+            used.clear();
+        }
         if (a) {
             out = std::move(*a);
-            snap_.audio_ok = true;
-            snap_.audio_error.clear();
-            log_.log(LogLevel::Info, "audio.opened", "Audio output opened");
+            set_state(true, "", used);
+            log_.log(LogLevel::Info, "audio.opened", "Audio output opened", {{"output", used.empty() ? kSystemDefaultOutput : used}});
         } else {
-            out.reset();
-            snap_.audio_ok = false;
-            snap_.audio_error = a.error().message;
+            set_state(false, a.error().message, used);
             log_.log(LogLevel::Warn, "audio.unavailable", a.error().message);
         }
     };
-    open();
     while (!st.stop_requested()) {
-        if (audio_retry_.exchange(false) && !out) open();
+        bool reopen = audio_retry_.exchange(false) && !out;
+        if (output_changed_.exchange(false)) {
+            std::string want;
+            std::vector<OutputDevice> listed;
+            bool known = false;
+            {
+                const std::lock_guard lock(mu_);
+                want = want_output_;
+                listed = snap_.outputs;
+                known = snap_.outputs_known;
+            }
+            const OutputChoice choice = choose_output(want, listed, known);
+            if (choice.fell_back && notified != want) {
+                notify(fallback_notice(want), false);
+                notified = want;
+            } else if (!choice.fell_back) {
+                notified.clear();
+            }
+            if (!out || choice.sink != target) {
+                target = choice.sink;
+                reopen = true;
+            }
+        }
+        if (reopen) open();
         std::vector<float> chunk;
         {
             std::unique_lock lock(a_mu_);
@@ -269,9 +334,7 @@ void Engine::audio_loop(std::stop_token st) {
         if (auto r = out->write(chunk); !r) {
             out.reset();
             log_.log(LogLevel::Warn, "audio.unavailable", r.error().message);
-            const std::lock_guard lock(mu_);
-            snap_.audio_ok = false;
-            snap_.audio_error = r.error().message;
+            set_state(false, r.error().message, target);
         }
     }
 }

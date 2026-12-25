@@ -92,6 +92,7 @@ void App::push_engine_settings() {
     if (force_sim_) d.serial = kSimSerial;
     engine_.set_device(d);
     engine_.set_chain(chain_from(settings_, ui_.peak_reset));
+    engine_.set_audio_output(settings_.audio_output);
 }
 
 void App::save_bookmarks() {

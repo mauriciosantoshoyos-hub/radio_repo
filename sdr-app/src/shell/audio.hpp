@@ -5,7 +5,9 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <vector>
 
+#include "outputs.hpp"
 #include "types.hpp"
 
 namespace aerial {
@@ -20,8 +22,13 @@ public:
     virtual Result<void> write(std::span<const float> samples) = 0;
 };
 
-/// Open the default output.
+/// Open a sound output.
+/// @param sink the PulseAudio/PipeWire sink name; "" for the System default.
 /// @return the stream, or an Error of kind "audio_unavailable" with the reason.
-Result<std::unique_ptr<AudioOut>> open_audio();
+Result<std::unique_ptr<AudioOut>> open_audio(const std::string& sink);
+
+/// Ask the sound server which outputs exist (blocks for at most about a second).
+/// @return the outputs with readable names, or an Error of kind "audio_unavailable".
+Result<std::vector<OutputDevice>> list_outputs();
 
 }  // namespace aerial

@@ -17,6 +17,7 @@
 #include "chain.hpp"
 #include "device.hpp"
 #include "logger.hpp"
+#include "outputs.hpp"
 #include "recorder.hpp"
 
 namespace aerial {
@@ -50,6 +51,9 @@ struct Snapshot {
     std::uint64_t dropped_blocks = 0;
     bool audio_ok = false;
     std::string audio_error;
+    std::vector<OutputDevice> outputs;  ///< sound outputs the server lists now
+    bool outputs_known = false;         ///< false until the server answered once
+    std::string audio_output_in_use;    ///< the sink playing now ("" = System default)
     RecordingStatus iq;
     RecordingStatus audio;
     float dsp_load = 0.0f;  ///< fraction of real time the DSP Chain needs
@@ -112,6 +116,10 @@ public:
     /// Retry opening the audio output.
     void retry_audio();
 
+    /// Choose the sound output; takes effect at once, without stopping the stream.
+    /// @param sink the PulseAudio/PipeWire sink name; "" for the System default.
+    void set_audio_output(const std::string& sink);
+
 private:
     struct Block {
         std::vector<std::uint8_t> bytes;
@@ -122,6 +130,7 @@ private:
     void source_loop(std::stop_token st);
     void dsp_loop(std::stop_token st);
     void audio_loop(std::stop_token st);
+    void watch_outputs(std::stop_token st);
     void notify(std::string text, bool error);
     void write_recordings(std::span<const Cf> iq, const ChainOutput& out, Hz rate);
 
@@ -142,6 +151,10 @@ private:
     std::deque<std::vector<float>> audio_q_;
     std::size_t audio_q_samples_ = 0;
     std::atomic<bool> audio_retry_{false};
+    std::string want_output_;                  ///< guarded by mu_
+    std::atomic<bool> output_changed_{true};   ///< the choice or the device list changed
+    std::mutex w_mu_;
+    std::condition_variable_any w_cv_;
 
     std::mutex rec_mu_;
     std::optional<WavWriter> iq_rec_;
@@ -154,6 +167,7 @@ private:
     std::jthread source_;
     std::jthread dsp_;
     std::jthread audio_;
+    std::jthread watch_;
 };
 
 }  // namespace aerial

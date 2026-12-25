@@ -27,7 +27,7 @@ endif()
 add_library(aerial_core STATIC
   src/core/bands.cpp src/core/bookmarks.cpp src/core/chain.cpp src/core/colormap.cpp
   src/core/demod.cpp src/core/dsp.cpp src/core/fft.cpp src/core/freq.cpp src/core/logplan.cpp
-  src/core/modes.cpp src/core/naming.cpp src/core/rds.cpp src/core/scanner.cpp src/core/settings.cpp
+  src/core/modes.cpp src/core/naming.cpp src/core/outputs.cpp src/core/rds.cpp src/core/scanner.cpp src/core/settings.cpp
   src/core/simulator.cpp src/core/spectrum.cpp src/core/squelch.cpp src/core/view.cpp src/core/wav.cpp)
 target_include_directories(aerial_core PUBLIC src/core)
 target_compile_options(aerial_core PRIVATE ${AERIAL_WARNINGS})
@@ -39,7 +39,7 @@ endif()
 
 # ---- Shell (device, audio, files, logger, engine) --------------------------
 pkg_check_modules(RTLSDR QUIET IMPORTED_TARGET librtlsdr)
-pkg_check_modules(PULSE QUIET IMPORTED_TARGET libpulse-simple)
+pkg_check_modules(PULSE QUIET IMPORTED_TARGET libpulse-simple libpulse)
 find_package(Threads REQUIRED)
 add_library(aerial_shell STATIC
   src/shell/audio_pulse.cpp src/shell/device_rtlsdr.cpp src/shell/device_sim.cpp src/shell/engine.cpp
@@ -65,7 +65,7 @@ if(PULSE_FOUND)
   target_compile_definitions(aerial_shell PRIVATE AERIAL_HAVE_PULSE)
   target_link_libraries(aerial_shell PRIVATE PkgConfig::PULSE)
 else()
-  message(WARNING "Aerial: libpulse-simple not found; there will be no sound")
+  message(WARNING "Aerial: libpulse not found; there will be no sound")
 endif()
 
 # ---- Desktop app -----------------------------------------------------------

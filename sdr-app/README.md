@@ -14,6 +14,8 @@ Not yet tried with a real Dongle or built on Guix; everything was checked with t
 
 Recordings go to `exports/` in this folder (ignored by git) when started with `start.scm`.
 
+Sound goes to your desktop's default output. To use another one (headphones, a USB audio interface), pick it in the dropdown under **Volume**; Aerial remembers it.
+
 Or build by hand:
 
 ```sh

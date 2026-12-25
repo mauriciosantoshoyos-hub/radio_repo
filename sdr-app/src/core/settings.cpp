@@ -165,6 +165,7 @@ Result<DecodedSettings> decode_settings(const std::string& text) {
     r.read("font_size_pt", s.font_size_pt, in_range(kFontMinPt, kFontMaxPt));
     r.read("sidebar_px", s.sidebar_px, in_range(240, 700));
     r.read("recordings_dir", s.recordings_dir, [](const std::string& d) { return !d.empty(); });
+    r.read("audio_output", s.audio_output, any);
     r.read("scan_dwell_ms", s.scan_dwell_ms, in_range(50, 5000));
     r.read("scan_hang_ms", s.scan_hang_ms, in_range(0, 30000));
     r.read("log_debug", s.log_debug, any);
@@ -206,6 +207,7 @@ std::string encode_settings(const Settings& s) {
     j["font_size_pt"] = s.font_size_pt;
     j["sidebar_px"] = s.sidebar_px;
     j["recordings_dir"] = s.recordings_dir;
+    j["audio_output"] = s.audio_output;
     j["scan_dwell_ms"] = s.scan_dwell_ms;
     j["scan_hang_ms"] = s.scan_hang_ms;
     j["log_debug"] = s.log_debug;

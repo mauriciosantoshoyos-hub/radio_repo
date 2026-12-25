@@ -9,6 +9,7 @@
 #include "bands.hpp"
 #include "freq.hpp"
 #include "modes.hpp"
+#include "outputs.hpp"
 #include "rds.hpp"
 #include "spectrum_view.hpp"
 #include "squelch.hpp"
@@ -148,7 +149,24 @@ void lights_group(const FrameModel& m, Settings& s, const Palette& p) {
     ImGui::EndGroup();
 }
 
-void volume_group(Settings& s, const Palette& p) {
+void output_combo(const FrameModel& m, Settings& s, float width) {
+    // Where the sound plays: System default (what pavucontrol picks) or one named output.
+    const std::vector<OutputDevice>& outs = m.snap.outputs;
+    ImGui::SetNextItemWidth(width);
+    const std::string current = output_label(s.audio_output, outs);
+    if (ImGui::BeginCombo("##output", current.c_str())) {
+        if (ImGui::Selectable(kSystemDefaultOutput, s.audio_output.empty())) s.audio_output.clear();
+        for (const OutputDevice& d : outs) {
+            const std::string label = (d.description.empty() ? d.name : d.description) + "##" + d.name;
+            if (ImGui::Selectable(label.c_str(), d.name == s.audio_output)) s.audio_output = d.name;
+        }
+        if (!m.snap.outputs_known) ImGui::TextDisabled("Looking for outputs...");
+        ImGui::EndCombo();
+    }
+    help("Sound output. System default follows your desktop's sound settings.");
+}
+
+void volume_group(const FrameModel& m, Settings& s, const Palette& p) {
     const float fh = ImGui::GetFontSize();
     ImGui::BeginGroup();
     dim_label("VOLUME", p);
@@ -161,6 +179,8 @@ void volume_group(Settings& s, const Palette& p) {
     ImGui::SameLine();
     ImGui::SetNextItemWidth(fh * 6.5f);
     ImGui::SliderInt("##vol", &s.volume_pct, 0, 100, "%d%%");
+    // The output picker sits under the volume, as wide as the mute button and slider together.
+    output_combo(m, s, ImGui::GetFrameHeight() * 1.3f + ImGui::GetStyle().ItemSpacing.x + fh * 6.5f);
     ImGui::EndGroup();
 }
 
@@ -693,7 +713,7 @@ void draw_top_bar(const FrameModel& m, Settings& s, UiState& ui, std::vector<Act
     vsep(p);
     lights_group(m, s, p);
     vsep(p);
-    volume_group(s, p);
+    volume_group(m, s, p);
     vsep(p);
     record_group(m, s, out, p);
 }

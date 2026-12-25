@@ -104,6 +104,7 @@ One program, `aerial`, written in C++23. Four threads:
 - Modes are big chips in the top bar, each in its own color. That same color shades the VFO band.
 - **Bandwidth:** slider plus the edge handles. Limits per Mode (WFM 50–250 kHz, NFM 3–25 kHz, AM 2–20 kHz, SSB 0.5–4 kHz, CW 100–2000 Hz).
 - **Volume** 0–100% and **Mute**, in the top bar.
+- **Sound output** dropdown under the Volume: "System default" first (whatever the desktop's sound settings pick), then every PulseAudio/PipeWire output by its readable name. Picking one switches at once without stopping the stream. The list is asked for every 2 s, so outputs plugged in or removed show up. The choice is saved (`audio_output`); if that output isn't connected (at launch or later), sound plays through the System default, a banner says so once, and it switches back by itself when the output returns. If the chosen output refuses to open, the System default is used.
 - **Stereo** lights a green "STEREO" pill when the Pilot is locked; a **Force Mono** toggle sits beside it.
 - Audio runs at 48 kHz. No audio output (no PulseAudio): the DSP chain still runs, meters still move, and a gray "No audio" pill shows with the reason.
 
@@ -223,6 +224,7 @@ All under XDG paths:
 | `font_size_pt` | 11 | 7–24 |
 | `sidebar_px` | 340 | 240–700 (unscaled pixels) |
 | `recordings_dir` | "~/aerial-recordings" | |
+| `audio_output` | "" | a sink name; "" = System default |
 | `scan_dwell_ms`, `scan_hang_ms` | 150, 2000 | 50–5000, 0–30000 |
 | `log_debug` | false | |
 
@@ -271,6 +273,7 @@ Pure core, run with `ctest`. Every edge case named above has a test:
 - **View:** pixel↔frequency round trip, zoom around a point, pan clamps, nice tick steps.
 - **Colormap:** ends, and brightness rises for Ocean, Fire and Gray (Turbo is a hue map and isn't meant to).
 - **Settings/Bookmarks:** round trip, defaults, every bad value falls back, corrupt JSON gives an error value.
+- **Sound output:** the saved output is used when listed; System default when it isn't (with a fallback flag), when nothing is saved, and the saved one tried as is before the first list; dropdown labels (readable name, System default, "(not connected)"); `audio_output` round trip.
 - **Naming:** timestamp-first names, `-2` collisions, sort order.
 - **WAV:** header bytes and fix-up sizes.
 - **Logging:** line format, rotation names, each limit alone and all together, live file never deleted, halt when deletions fail.
@@ -299,7 +302,7 @@ None right now.
 
 - Name **Aerial**, C++23 with Dear ImGui, GLFW and OpenGL 3.3, to match the synth app's toolkit.
 - Own FFT instead of FFTW: fewer dependencies, pure and tested; fast enough for 16384 points at 60 frames a second.
-- PulseAudio simple API for sound (works with PipeWire's PulseAudio layer).
+- PulseAudio simple API for sound (works with PipeWire's PulseAudio layer); the full libpulse API only to list outputs, polled every 2 s rather than subscribed, to keep it simple and safe.
 - WAV for both IQ and audio recordings, so any audio tool or SDR app can open them.
 - US RBDS Program Type names.
 - Recordings go to the checkout's ignored `sdr-app/exports/` when started by start.scm, else `~/aerial-recordings/`.
@@ -311,6 +314,8 @@ None right now.
 - No RDS text or recording contents in logs; tuned frequencies only at debug.
 
 ## 13. Glossary
+
+- **Sound Output:** a PulseAudio/PipeWire sink Aerial plays through; "System default" lets the desktop choose.
 
 - **Dongle:** an RTL-SDR USB receiver.
 - **Exports Folder:** the checkout's ignored `sdr-app/exports/`, where recordings go when Aerial is started by start.scm.
