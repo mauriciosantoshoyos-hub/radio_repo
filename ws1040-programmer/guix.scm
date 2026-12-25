@@ -21,6 +21,9 @@
                       #:recursive? #t
                       #:select? (git-predicate here)))
   (build-system pyproject-build-system)
+  (arguments
+   ;; The window test needs a display; the build sandbox has none.
+   (list #:test-flags #~(list "--ignore=tests/test_window.py")))
   (propagated-inputs (list python-pyside-6))
   (native-inputs (list python-setuptools python-wheel python-pytest python-hypothesis))
   (home-page "https://github.com/mauriciosantoshoyos-hub/packet_wrangler")

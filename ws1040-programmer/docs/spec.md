@@ -1,4 +1,4 @@
-# WS1040 Programmer: Spec v1.0
+# WS1040 Programmer: Spec v1.1
 
 ## 1. Goal
 
@@ -39,6 +39,7 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 | Core (pure) | `ws1040/core/*.py` | Memory Image codec, Checksum, Fields, Objects, CSV, files, Undo history, remote and V-Scanner byte formats. No I/O. |
 | Shell | `ws1040/shell/serialport.py`, `transfer.py`, `logs.py` | Serial port (termios, no extra library), Read, Write and Safe Write, Remote Control polling, V-Scanner commands, logging. |
 | Window | `ws1040/ui/*.py` | Pages, Field Forms, themes, worker threads. |
+| Start script | `start.scm` | Clone or pull the repo, build with Guix, start the app (5.15). |
 
 - The code follows the **coding-style** skill (functional core, thin shell, immutable `bytes` images, errors as `Err` values, `mypy --strict`), the **logging** skill and the **pyside-app** skill. Install and packaging follow the **guix** skill.
 - Every edit makes a new Image. The window keeps one History of Images (undo and redo).
@@ -147,7 +148,16 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 - DPI-aware: Qt 6 high-DPI scaling with pass-through rounding, so 125% and 150% stay sharp.
 - Window size, position and the last page are remembered.
 
-### 5.15 First launch
+### 5.15 Start script
+
+- `start.scm` (a Guile script, runnable as `./start.scm` or `guile start.scm`) does everything in one step:
+  1. Finds the packet_wrangler checkout: `$PACKET_WRANGLER_DIR`, else the checkout the script sits in, else `~/src/packet_wrangler`.
+  2. Clones the repo when it is missing; otherwise pulls the latest `main` with `--ff-only`. A failed pull (offline, local edits) prints a line and goes on with the files already there. A failed clone stops with a reason.
+  3. Builds with `guix build -f ws1040-programmer/guix.scm` (Guix rebuilds only when the code changed). A failed build stops; the build's own messages say why.
+  4. Starts the built program, passing its arguments on (so `./start.scm my.img` opens that file).
+- git comes from the profile, or from `guix shell git` when it is not installed. Without Guix the script stops and says so.
+
+### 5.16 First launch
 
 - Opens on the Overview with a New memory (nothing written anywhere). The port picker shows what it finds, or `/dev/ttyUSB0`.
 
@@ -178,6 +188,7 @@ Timestamps are local time, `YYYY-MM-DDTHHMMSS`; a clash in the same second adds 
 - **Image and files:** Checksum rule on the default Image, size and signature errors, `.bin` round trip, timestamp names and clashes.
 - **Settings:** defaults read back, flags and bit groups keep neighbors, inverted flag, range and text errors, Lockouts packed ascending and capped, SAME alert bits (Siren 4 = `0x0A`), LED presets, frequency parsing (step, range, cellular block).
 - **Objects:** new Channel bytes and slot, deleted slot reused and zeroed, Motorola 10-slot chain from the top, EDACS 4-slot chain, LCN straddling two slots, Talkgroup record and System delete, Duplicate zeroes hits, type change across families both ways, Searches and Sweepers, Scan List bits, Talkgroup ID formats round trip, Wildcard, squelch codes, Checks, Hit Counts left out of verify, Channel and Talkgroup CSV.
+- **Start script:** run by hand with stand-ins for `guix` and the app: inside a checkout (pull, build, start with an argument) and from elsewhere (fresh clone, build, start). Not yet run with real Guix.
 - **Transfers:** Read, silent scanner, Safe Write backs up then verifies, never writes without a Backup, reports a mismatch, refuses a bad Checksum, Remote Control status/screen/keys, V-Scanner list/store/read/erase without touching main memory.
 - **History and logs:** undo/redo/dirty, cleanup plan by age, count and folder size, JSON line format.
 
@@ -206,6 +217,7 @@ None right now.
 - **Hit Counts are ignored** when verifying a write.
 - **Cellular frequencies are refused** when typed (the scanner cannot receive them).
 - **New Image defaults** use the WS1040 model's welcome text and signal bars.
+- **Start script checkout:** `~/src/packet_wrangler` when the script runs outside a checkout and `$PACKET_WRANGLER_DIR` is not set.
 - **Theme colors:** teal accent; the screen is green-backlit in Light and amber in Dark.
 
 ## Glossary

@@ -6,7 +6,15 @@ Read, edit and write a Whistler WS1040 scanner's programming on Linux. What it d
 
 Not yet tried on a real scanner. Every write saves a backup first, in `~/.local/share/ws1040-programmer/backups/`.
 
-## Run (Guix)
+## Start (Guix, one step)
+
+```sh
+./ws1040-programmer/start.scm            # or: guile start.scm, from anywhere
+```
+
+It pulls the latest main (or clones packet_wrangler into `~/src/packet_wrangler`, or `$PACKET_WRANGLER_DIR`), builds the app with Guix and starts it. Pass a memory file to open it: `./start.scm my-scanner.img`.
+
+## Run (Guix, by hand)
 
 ```sh
 guix shell -f ws1040-programmer/guix.scm -- ws1040-programmer
