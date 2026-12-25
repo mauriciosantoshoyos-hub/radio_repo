@@ -81,3 +81,19 @@ def test_hardware_parts() -> None:
 def test_tutorial_offer_remembered() -> None:
     assert Prefs().tutorial_offered is False
     assert parse_prefs(prefs_json(Prefs(tutorial_offered=True))) == Prefs(tutorial_offered=True)
+
+
+def test_overview_lesson_is_second_and_cites_its_rules() -> None:
+    overview = tutorial.LESSONS[1]
+    assert overview.key == "overview" and overview.section == "Start here"
+    sources = {b.source for b in overview.blocks if isinstance(b, Rule)}
+    assert sources == {"47 CFR 95.1763", "47 CFR 95.1767", "47 CFR 95.1773"}
+    assert Show("repeater") in overview.blocks
+
+
+def test_repeater_diagram_arrows_join_separate_boxes() -> None:
+    from uv9g.ui.lesson_view import REPEATER_ARROWS, REPEATER_BOXES
+    for first, second, label in REPEATER_ARROWS:
+        a, b = REPEATER_BOXES[first], REPEATER_BOXES[second]
+        assert a[4] < b[2] and label  # left box ends before the right one starts
+    assert all(x1 > x0 and y1 > y0 for _, _, x0, y0, x1, y1 in REPEATER_BOXES)

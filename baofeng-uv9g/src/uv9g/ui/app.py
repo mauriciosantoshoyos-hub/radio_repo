@@ -143,6 +143,7 @@ class App:
         self.write_btn = ttk.Button(radio, text="Write to radio", style="Danger.TButton",
                                     command=self.write_to_radio)
         self.write_btn.pack(side="left")
+        self._view_buttons(header)
         self.halt_bar = ttk.Frame(root, style="Halt.TFrame", padding=(16, 6))
         self.halt_label = ttk.Label(self.halt_bar, style="Halt.TLabel",
                                     text=f"Logs are full. Please troubleshoot. ({self.paths.state})")
@@ -173,16 +174,33 @@ class App:
         status = ttk.Frame(root, style="Bar.TFrame", padding=(16, 5))
         status.grid(row=3, column=0, sticky="ew")
         ttk.Label(status, textvariable=self.status_text, style="Bar.TLabel").pack(side="left")
-        for text, step in (("A+", 1), ("A", 0), ("A−", -1)):
-            ttk.Button(status, text=text, style="Tool.TButton",
-                       command=self._font_command(step)).pack(side="right", padx=(4, 0))
-        self.theme_btn = ttk.Button(status, style="Tool.TButton", command=self.toggle_theme)
-        self.theme_btn.pack(side="right", padx=(12, 0))
         self.checks_btn = ttk.Button(status, text="", style="Tool.TButton", command=self.show_checks)
         self.checks_btn.pack(side="right")
         self.radio_info = ttk.Label(status, text="", style="BarMuted.TLabel")
         self.radio_info.pack(side="right", padx=12)
         self._update_theme_button()
+
+    def _view_buttons(self, header: ttk.Frame) -> None:
+        # One click each, always on screen (M asked for no menu in the way): text size
+        # and an explicit Light / Dark choice, under the radio controls.
+        view = ttk.Frame(header, style="Bar.TFrame")
+        view.grid(row=1, column=2, sticky="e", pady=(8, 0))
+        ttk.Label(view, text="Text size", style="Bar.TLabel").pack(side="left", padx=(0, 6))
+        ttk.Button(view, text="A−", style="Seg.TButton",
+                   command=self._font_command(-1)).pack(side="left")
+        self.size_label = ttk.Label(view, text="", style="Bar.TLabel", width=6, anchor="center")
+        self.size_label.pack(side="left")
+        ttk.Button(view, text="A+", style="Seg.TButton",
+                   command=self._font_command(1)).pack(side="left")
+        ttk.Button(view, text="Reset", style="Seg.TButton",
+                   command=self._font_command(0)).pack(side="left", padx=(6, 0))
+        ttk.Label(view, text="Theme", style="Bar.TLabel").pack(side="left", padx=(24, 6))
+        self.light_btn = ttk.Button(view, text="☀ Light", style="Seg.TButton",
+                                    command=lambda: self.set_theme("light"))
+        self.light_btn.pack(side="left")
+        self.dark_btn = ttk.Button(view, text="☾ Dark", style="Seg.TButton",
+                                   command=lambda: self.set_theme("dark"))
+        self.dark_btn.pack(side="left", padx=(4, 0))
 
     def _font_command(self, step: int) -> Callable[[], None]:
         return lambda: self.font_step(step)
@@ -243,6 +261,8 @@ class App:
         bar.add_cascade(label="View", menu=view)
         help_menu = tk.Menu(bar, tearoff=False)
         help_menu.add_command(label="Tutorial", accelerator="F1", command=self.open_tutorial)
+        help_menu.add_command(label="How channels work (overview)",
+                              command=lambda: self.open_lesson("overview"))
         help_menu.add_command(label="GMRS rules", command=lambda: self._show_tab(self.rules))
         help_menu.add_command(label="How to connect the radio", command=self._show_steps)
         help_menu.add_command(label="Open the log folder", command=lambda: _open_folder(self.paths.state))
@@ -948,7 +968,10 @@ class App:
                 self._recolor_menus(child, bg, fg, active)
 
     def _update_theme_button(self) -> None:
-        self.theme_btn.configure(text="☀ Light" if self.prefs.theme == "dark" else "☾ Dark")
+        light = self.prefs.theme == "light"
+        self.light_btn.configure(style="SegOn.TButton" if light else "Seg.TButton")
+        self.dark_btn.configure(style="Seg.TButton" if light else "SegOn.TButton")
+        self.size_label.configure(text=f"{self.prefs.font_pt} pt")
 
     def _verify_changed(self) -> None:
         self.prefs = replace(self.prefs, verify_after_write=self.verify.get())
@@ -975,6 +998,15 @@ class App:
 
     def open_tutorial(self) -> None:
         """Show the Learn tab."""
+        self._show_tab(self.learn)
+
+    def open_lesson(self, key: str) -> None:
+        """Show one lesson of the Learn tab.
+
+        Args:
+            key: The lesson's key, such as ``overview``.
+        """
+        self.learn.show_key(key)
         self._show_tab(self.learn)
 
     def run_lesson_action(self, action: str) -> None:

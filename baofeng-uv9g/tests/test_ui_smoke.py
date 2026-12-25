@@ -56,6 +56,20 @@ def test_read_edit_write_on_demo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert slots_of(app.doc.image)[40] != slots_of(app.doc.baseline)[40]
     app.font_step(1)
     app.set_theme("light")
+    # The always-visible View Buttons: one click each, and the choice is remembered.
+    app.dark_btn.invoke()
+    assert app.prefs.theme == "dark" and str(app.dark_btn.cget("style")) == "SegOn.TButton"
+    app.light_btn.invoke()
+    assert app.prefs.theme == "light" and str(app.light_btn.cget("style")) == "SegOn.TButton"
+    app.font_step(0)
+    assert str(app.size_label.cget("text")) == "11 pt"
+    app.font_step(1)
+    assert str(app.size_label.cget("text")) == "12 pt"
+    from uv9g.storage import parse_prefs
+    saved = parse_prefs(paths.prefs_file.read_text())
+    assert isinstance(saved, Prefs) and saved.theme == "light" and saved.font_pt == 12
+    app.open_lesson("overview")
+    assert app.learn.pages[app.learn.index].key == "overview"
     from uv9g.ui.lesson_view import RadioDiagram
     for view in (app.learn, app.rules):
         for i in range(len(view.pages)):

@@ -82,7 +82,7 @@ class Rule:
 
 @dataclass(frozen=True, slots=True)
 class Show:
-    """A drawn or generated part: ``diagram``, ``keys``, ``icons``, ``menu`` or ``glossary``.
+    """A drawn or generated part: ``diagram``, ``keys``, ``icons``, ``menu``, ``glossary`` or ``repeater``.
 
     Attributes:
         what: Which one.
@@ -124,7 +124,7 @@ Block = Union[Para, Head, Bullets, Steps, Tip, Rule, Show, Try, Link]
 #: What a Try button can do (the Learn tab maps each to an app command).
 ACTIONS: frozenset[str] = frozenset(
     {"channels", "settings", "backups", "template", "demo", "read", "rules"})
-SHOWS: frozenset[str] = frozenset({"diagram", "keys", "icons", "menu", "glossary"})
+SHOWS: frozenset[str] = frozenset({"diagram", "keys", "icons", "menu", "glossary", "repeater"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +157,94 @@ LESSONS: tuple[Lesson, ...] = (
              "in the Port list at the top. It behaves like a radio but nothing real is changed."),
         Try("demo", "Choose the Demo radio"),
         Tip("Words with a meaning of their own are explained in the Glossary at the end."),
+    )),
+    Lesson("overview", "Start here", "How channels work (overview)", (
+        Para("The whole picture on one page: channels, the GMRS channel groups, repeaters, "
+             "tones, scanning and the two display lines. Later lessons go into each part."),
+        Head("Frequency and channel"),
+        Para("A frequency is the \"station\" you hear and talk on, such as 462.5750 MHz. Two "
+             "radios hear each other only on the same frequency."),
+        Para("A channel is one of the radio's 128 saved slots. It remembers a frequency and its "
+             "settings, so you pick a name instead of typing numbers. Each setting is a column "
+             "in the Channels tab:"),
+        Bullets((
+            "Name: what the radio shows, such as GMRS20 or PSL RPT.",
+            "RX MHz: the frequency you listen on.",
+            "Duplex and Offset / TX: whether you transmit on the same frequency (Simplex) or "
+            "5 MHz higher (+ Offset, for a repeater).",
+            "TX tone and RX tone: the tone you send, and the tone you require to hear a signal.",
+            "Power: High (5 W), Mid (1 W) or Low (0.5 W).",
+            "Width: Wide or Narrow.",
+            "Scan: whether scanning stops on this channel.",
+        )),
+        Head("The GMRS channels"),
+        Bullets((
+            "Channels 1–7 (462.5625–462.7125 MHz): shared with FRS walkie-talkies. "
+            "Up to 5 W ERP, wide.",
+            "Channels 8–14 (467.5625–467.7125 MHz): shared with FRS. Handhelds only, up to "
+            "0.5 W ERP, narrow. Talk direct only: no repeaters here. On the UV-9G use Low.",
+            "Channels 15–22 (462.5500–462.7250 MHz): the main channels. Up to 50 W, wide. "
+            "They are also the 8 repeater outputs.",
+            "Repeater inputs (467.5500–467.7250 MHz): 5 MHz above channels 15–22. Your radio "
+            "transmits here only to reach a repeater (or for a brief test).",
+        )),
+        Rule("Mobile, base and repeater stations may use up to 50 W on the main channels; "
+             "channels 1–7 allow 5 W ERP; on channels 8–14 a handheld may use 0.5 W ERP.",
+             "47 CFR 95.1767"),
+        Rule("Main channels and channels 1–7 may be 20 kHz wide (Wide); channels 8–14 at most "
+             "12.5 kHz (Narrow).", "47 CFR 95.1773"),
+        Rule("Only handhelds may transmit on channels 8–14, and repeaters may not use channels "
+             "1–14. Radios use the 467 main channels only through a repeater or for brief tests.",
+             "47 CFR 95.1763"),
+        Head("Weather channels"),
+        Para("NOAA weather radio broadcasts forecasts and warnings on seven US frequencies, "
+             "162.400 to 162.550 MHz (WX1 to WX7). They are receive only: set them to TX off."),
+        Head("Simplex and repeaters"),
+        Para("Simplex means radio to radio on one frequency. A repeater is a station on a tall "
+             "tower that hears you and sends you out again, much farther."),
+        Show("repeater"),
+        Para("GMRS has 8 repeater pairs. The repeater listens on 467 MHz (its input) and repeats "
+             "on the matching 462 MHz (its output). Your radio does the switch for you: a "
+             "repeater channel has Duplex + Offset 5 MHz, so it listens on 462 and transmits on 467."),
+        Head("Tones: the repeater's password"),
+        Para("A tone (CTCSS) is a low hum under 250 Hz that your radio sends along with your "
+             "voice. Receivers filter it out so you don't hear it, but they can detect it. A "
+             "repeater opens only for its own tone, like a password. Some repeaters use a DCS "
+             "digital code instead; it works the same way."),
+        Bullets((
+            "TX tone: what you send. You need the repeater's tone only to talk through it.",
+            "RX tone: only a filter. With it set, your radio stays quiet unless the signal "
+            "carries that tone. To just listen, leave it at None.",
+            "A tone is not privacy: anyone with no RX tone set hears you.",
+        )),
+        Head("Many repeaters share the same 8 pairs"),
+        Para("Repeaters in different towns reuse the same 8 pairs and are told apart by their "
+             "tones. Nearby ones on the same pair can clash, so owners coordinate. Pick the one "
+             "that comes in strongest at your house."),
+        Para("Give each repeater you want its own slot, named for it, with its tone, even if two "
+             "share a frequency. Find them on myGMRS.com (a free account shows tones, or ask the "
+             "owner) or RepeaterBook's GMRS list."),
+        Head("Hearing every repeater at once"),
+        Para("The 8 repeater outputs are the same frequencies as channels 15–22. Scan channels "
+             "15–22 with no RX tone and you hear every repeater in range, plus people talking direct."),
+        Para("On channels 15–22 you transmit on the 462 side, so a repeater never repeats you "
+             "there, tone or not: you talk radio to radio. Listen first before you talk, since "
+             "these are also repeater outputs."),
+        Head("Scanning"),
+        Steps((
+            "Be in channel mode.",
+            "Hold *SCAN for about 2 seconds.",
+            "The radio steps through the channels and stops on one with a signal.",
+            "Press any key to stop scanning.",
+        )),
+        Para("Channels with Scan off (the Scan column) are skipped. Menu 18 (SC-REV) sets when "
+             "scanning carries on after it stops on a signal."),
+        Head("The two display lines and dual watch"),
+        Para("The screen shows two lines, A (top) and B (bottom). The active line is the one you "
+             "transmit on, and EXIT switches between A and B. Dual watch (menu 7, TDR; the screen "
+             "shows D) listens to both lines; turn it off to hear only one channel."),
+        Try("template", "Add GMRS and weather channels"),
+        Try("rules", "Open the GMRS Rules tab"),
     )),
     Lesson("parts", "Your UV-9G", "The radio at a glance", (
         Para("The drawing shows the parts the manual numbers 1 to 19. Click a part to read "

@@ -42,6 +42,53 @@ def scaled_box(view: str, box: tuple[float, float, float, float], unit: float) -
             (x0 + (bx + bw) * w) * unit, (y0 + (by + bh) * h) * unit)
 
 
+#: The repeater picture: boxes as (label, second line, x0, y0, x1, y1) in base units,
+#: and arrows as (from box, to box, label). Example pair: channel 20.
+REPEATER_BOXES: tuple[tuple[str, str, float, float, float, float], ...] = (
+    ("Your radio", "TX tone 141.3", 10, 50, 150, 110),
+    ("Repeater", "on a tall tower", 300, 50, 440, 110),
+    ("Other radios", "anyone in range", 590, 50, 730, 110),
+)
+REPEATER_ARROWS: tuple[tuple[int, int, str], ...] = (
+    (0, 1, "sends on 467.6750\n(the input)"),
+    (1, 2, "repeats on 462.6750\n(the output)"),
+)
+
+
+class RepeaterDiagram(ttk.Frame):
+    """A picture of how a repeater passes your signal on (no clicks)."""
+
+    def __init__(self, parent: tk.Misc, pal: Palette) -> None:
+        """Draw it.
+
+        Args:
+            parent: Where it goes (the lesson text).
+            pal: Colors.
+        """
+        super().__init__(parent, style="Card.TFrame", padding=8)
+        line = tkfont.nametofont("TkDefaultFont").metrics("linespace")
+        u = max(1.0, line / 17)
+        c = tk.Canvas(self, width=int(740 * u), height=int(125 * u), background=pal.surface,
+                      highlightthickness=0)
+        c.pack()
+        for label, detail, x0, y0, x1, y1 in REPEATER_BOXES:
+            c.create_rectangle(x0 * u, y0 * u, x1 * u, y1 * u, outline=pal.accent, width=2,
+                               fill=pal.surface2)
+            c.create_text((x0 + x1) / 2 * u, (y0 + y1) / 2 * u - line / 2, text=label,
+                          fill=pal.text, font="UV9gHeading")
+            c.create_text((x0 + x1) / 2 * u, (y0 + y1) / 2 * u + line / 2, text=detail,
+                          fill=pal.muted, font="UV9gSmall")
+        for first, second, label in REPEATER_ARROWS:
+            # From the right edge of one box to the left edge of the next, mid-height.
+            a, b = REPEATER_BOXES[first], REPEATER_BOXES[second]
+            ax, ay = a[4], (a[3] + a[5]) / 2
+            bx, by = b[2], (b[3] + b[5]) / 2
+            c.create_line(ax * u, ay * u, bx * u, by * u, fill=pal.text, width=2, arrow="last",
+                          arrowshape=(10 * u, 12 * u, 4 * u))
+            c.create_text((ax + bx) / 2 * u, ay * u - line * 0.4, text=label, anchor="s",
+                          justify="center", fill=pal.text, font="UV9gSmall")
+
+
 class RadioDiagram(ttk.Frame):
     """A drawing of the UV-9G with numbered parts; click one to read about it."""
 
@@ -311,6 +358,9 @@ class LessonView(ttk.Frame):
             t.insert("end", "\n\n")
             for part in hardware.PARTS:
                 t.insert("end", f"{part.number}.  {part.name}: {part.what}\n", "item")
+        elif block.what == "repeater":
+            t.window_create("end", window=RepeaterDiagram(t, self.pal))
+            t.insert("end", "\n\n")
         elif block.what == "keys":
             t.insert("end", "Key\tPress\tHold\n", "tablehead")
             for key in hardware.KEYS:

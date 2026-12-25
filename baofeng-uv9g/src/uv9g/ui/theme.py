@@ -203,6 +203,14 @@ def apply_theme(root: tk.Tk, pal: Palette, size_pt: int) -> None:
                     font=fonts["heading"], padding=(pad * 3, pad))
     style.map("Danger.TButton", background=[("disabled", pal.surface2), ("active", pal.danger)])
     style.configure("Tool.TButton", padding=(pad + 2, pad // 2), width=0)
+    # The always-visible text-size and theme buttons in the header: bordered and on the
+    # card color, so they read as buttons on the header bar; the chosen theme is accented.
+    style.configure("Seg.TButton", background=pal.surface, foreground=pal.text,
+                    padding=(pad + 2, pad // 2), width=0, relief="solid", borderwidth=1)
+    style.map("Seg.TButton", background=[("pressed", pal.border), ("active", pal.border)])
+    style.configure("SegOn.TButton", background=pal.accent, foreground=pal.accent_text,
+                    padding=(pad + 2, pad // 2), width=0, relief="solid", borderwidth=1)
+    style.map("SegOn.TButton", background=[("pressed", pal.accent), ("active", pal.accent)])
     style.configure("TCheckbutton", background=pal.bg, foreground=pal.text,
                     indicatorbackground=pal.surface, indicatorforeground=pal.accent)
     style.map("TCheckbutton", background=[("active", pal.bg)],

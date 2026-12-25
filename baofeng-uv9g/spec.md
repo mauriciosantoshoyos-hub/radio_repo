@@ -138,8 +138,9 @@ The port list always has "Demo radio (no cable)", a Fake Radio holding CHIRP's r
 
 ### 5.14 Look and Feel
 
-- Light and Dark themes (explicit choice in View and the status bar), remembered.
-- A−, A, A+ in the status bar and Ctrl+−, Ctrl+0, Ctrl++: 1 pt steps, 7–28 pt, reset to 11 pt, remembered. Table columns and row heights follow the font.
+- **View Buttons** in the header, under the radio controls, always on screen and one click each: Text size A−, the current size ("11 pt"), A+, Reset; Theme ☀ Light and ☾ Dark, the chosen one highlighted. The same choices stay in the View menu.
+- Light and Dark themes (explicit choice), remembered.
+- A−, A+, Reset and Ctrl+−, Ctrl++, Ctrl+0: 1 pt steps, 7–28 pt, reset to 11 pt, remembered. Table columns and row heights follow the font.
 - DPI-aware: Tk scaling from `Xft.dpi` (X resources) when set, else Tk's own measure.
 - Window size and place remembered.
 
@@ -160,15 +161,16 @@ Every Read and every Write saves a Backup in `$XDG_DATA_HOME/uv9g-programmer/bac
 
 ### 5.17 Learn tab
 
-A step-by-step tutorial for someone new to radio, opened from the Learn tab, Help ▸ Tutorial or F1.
+A step-by-step tutorial for someone new to radio, opened from the Learn tab, Help ▸ Tutorial or F1. Help ▸ How channels work (overview) opens the overview lesson.
 
 - **First launch:** a dialog offers to open it ("Open the tutorial" / "Not now"); shown once (`tutorial_offered`).
 - **Layout:** Lessons listed by section on the left; the page on the right; Back, "n of N", Next at the bottom.
-- **Sections and Lessons:** Start here (Welcome); Your UV-9G (The radio at a glance, Keys and knobs, The display, Everyday use, Changing a setting by hand, Charging and care); Radio basics (Frequencies and channels, Simplex and repeaters, Tones, Power and bandwidth); GMRS (GMRS and your license, The GMRS channels, Finding and adding a repeater, NOAA weather radio); Using this app (Read, Edit a channel, Add the GMRS and weather channels, Write, Backups); Look it up (Glossary).
+- **Sections and Lessons:** Start here (Welcome, How channels work (overview): channels and their columns, the GMRS channel groups with their power and bandwidth limits and sources, weather channels, simplex and repeaters with a Repeater Diagram, tones, shared repeater pairs, scanning, the A/B lines and dual watch); Your UV-9G (The radio at a glance, Keys and knobs, The display, Everyday use, Changing a setting by hand, Charging and care); Radio basics (Frequencies and channels, Simplex and repeaters, Tones, Power and bandwidth); GMRS (GMRS and your license, The GMRS channels, Finding and adding a repeater, NOAA weather radio); Using this app (Read, Edit a channel, Add the GMRS and weather channels, Write, Backups); Look it up (Glossary).
 - **Radio Diagram:** a drawing of the top, front, left and right sides with the manual's parts 1–19 numbered; clicking a part highlights it and says what it does. Drawn positions are a guide; the manual doesn't say which side the accessory jack is on (drawn on the right).
 - **Tables:** keys (press and hold), display icons and the radio's menu 0–41, all from the UV-9G manual.
 - **Try buttons** jump to the matching place: Channels, Settings, Backups, GMRS Rules, the Channel Template, the Demo Radio, Read.
-- Text follows the A−/A/A+ size and the theme.
+- **Repeater Diagram:** your radio sends on 467.6750 (the input), the repeater repeats on 462.6750 (the output) to other radios; not clickable.
+- Text follows the text size and the theme.
 
 ### 5.18 GMRS Rules tab
 
@@ -238,8 +240,8 @@ Halt: if cleanup can't get the folder under its cap, a red bar says "Logs are fu
 - **Real serial path:** termios `SerialPort` reads the Fake Radio over a pty; open errors; port listing.
 - **Editing:** Undo/Redo, move/insert/delete/sort, changed slots and settings, paste plans (gaps, overflow), templates, CSV round trip and cross tones, bad CSV rows, Checks, merge mask, editor form round trip and errors, setting text round trip, table cells and search, bulk changes, Advice, Backup names, icon.
 - **Storage and logs:** XDG paths, timestamped names with `-2`, Preferences parse/clean/font steps, broken Preferences kept aside, Backups saved and listed, cleanup limits, log line format, rotation name.
-- **Learn and GMRS Rules:** unique lesson keys; every Try action and drawing is known; every rule names a source; links are https; disclaimer present; UI labels the tutorial names exist; glossary sorted; navigation bounds; parts 1–19 inside their views and found by click; menu 0–41; the first-launch offer is remembered.
-- **UI smoke (needs X):** real window, Read on the Demo Radio, edit a channel, Write, two Backups, Undo, font and theme, every Learn and GMRS Rules page, a click on the Radio Diagram, Try buttons, Quit; the typed channel name is not in the log.
+- **Learn and GMRS Rules:** unique lesson keys; every Try action and drawing is known; every rule names a source; links are https; disclaimer present; UI labels the tutorial names exist; glossary sorted; navigation bounds; parts 1–19 inside their views and found by click; menu 0–41; the first-launch offer is remembered; the overview lesson is second and cites 95.1763, 95.1767 and 95.1773; Repeater Diagram arrows join boxes that don't overlap.
+- **UI smoke (needs X):** real window, Read on the Demo Radio, edit a channel, Write, two Backups, Undo, font and theme, the View Buttons (A+, Reset, Light, Dark), every Learn and GMRS Rules page, a click on the Radio Diagram, Help's overview lesson, Try buttons, Quit; the typed channel name is not in the log.
 
 - **start.scm:** run with real Guile against a stand-in `guix`: inside a checkout (pull), alone (clone), second run (pull), build failure (falls back to sources), no Guix (error).
 
@@ -269,6 +271,7 @@ Not tested: a real UV-9G and cable; a real Guix build or `guix shell` (no Guix h
 - **Checks never block a Write;** only hard limits are refused.
 - **"Keypad locked" uses the keylock byte** (CHIRP's UI reads the side B channel byte for it, which looks like a CHIRP bug).
 - **Dark theme and 11 pt by default.**
+- **Text size and theme are header buttons** (View Buttons), one click each, because M asked not to open a menu for them. The small status-bar buttons were removed.
 - **Demo Radio built in** so the app can be tried with no cable.
 - **GPL-3.0-or-later** for this folder.
 - **Learn and GMRS Rules are tabs in the main window** (they follow the font size and theme with no extra code), not a separate window.
@@ -314,10 +317,12 @@ None right now. Unverified facts (need a real radio): the exact Settings meaning
 - **Port:** a USB serial device, or the Demo Radio.
 - **Preferences:** theme, font size and other choices remembered between launches.
 - **Radio Diagram:** the clickable drawing of the UV-9G's parts in the Learn tab.
+- **Repeater Diagram:** the drawing in the overview lesson of how a repeater passes a signal on.
 - **Read:** copying the whole radio into the app.
 - **Settings:** radio-wide options (squelch, lights, VFOs, DTMF, messages…).
 - **Settings Group:** one page of Settings.
 - **Slot:** one of the 128 memory positions, 0–127; empty, a Channel, or unreadable.
 - **Unsaved Changes:** differences between the Document and the last save, read or open.
 - **Verify:** reading written blocks back and comparing.
+- **View Buttons:** the always-visible text size and theme buttons in the header.
 - **Write:** putting the Image into the radio.
