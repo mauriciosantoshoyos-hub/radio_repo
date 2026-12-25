@@ -36,7 +36,7 @@
                           (string-append #$output "/share/applications")))))))
   (native-inputs (list python-setuptools python-wheel python-pytest python-hypothesis))
   (propagated-inputs (list `(,python "tk")))
-  (home-page "https://github.com/mauriciosantoshoyos-hub/packet_wrangler")
+  (home-page "https://github.com/mauriciosantoshoyos-hub/radio_repo")
   (synopsis "Program the Baofeng UV-9G handheld radio")
   (description
    "A Tk app that reads the Baofeng UV-9G's channels and settings over its USB

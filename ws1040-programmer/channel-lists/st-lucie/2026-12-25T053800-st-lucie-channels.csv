@@ -1,0 +1,39 @@
+Name,Frequency,Mode,Squelch,Tone/code,Scan lists,Priority,Lockout,Delay,Delay time,Attenuator,AudioBoost,Alarm,LED color,Note
+SLSO Explorers,465.200,FM,CTCSS,131.8,1,No,No,Yes,2.0,No,No,None,Off,Sheriff Explorers / events and traffic details
+SLSO Rptr,860.4625,FM,CTCSS,131.8,1,No,No,Yes,2.0,No,No,None,Off,Sheriff's Office repeater
+PSLPD Rptr,856.4625,FM,CTCSS,131.8,1,No,No,Yes,2.0,No,No,None,Off,Port St. Lucie PD repeater
+FPPD Rptr,858.4625,FM,CTCSS,131.8,1,No,No,Yes,2.0,No,No,None,Off,Fort Pierce PD repeater
+Fire Comm 1,453.050,FM,DCS,116,2,No,No,Yes,2.0,No,No,None,Off,Fire Comm 1 (UHF backup system)
+Fire Comm 2,453.300,FM,DCS,116,2,No,No,Yes,2.0,No,No,None,Off,Fire Comm 2 (UHF backup system)
+CW Fire Rptr,855.4625,FM,CTCSS,131.8,2,No,No,Yes,2.0,No,No,None,Off,Countywide fire repeater
+EMS MED 01,463.000,FM,CTCSS,136.5,2,No,No,Yes,2.0,No,No,None,Off,EMS MED 01 county coordination
+EMS MED 08,463.175,FM,CTCSS,167.9,2,No,No,Yes,2.0,No,No,None,Off,EMS MED 08 statewide coordination
+Lawnwood MED12,463.0125,FM,CTCSS,136.5,3,No,No,Yes,2.0,No,No,None,Off,EMS MED 12 Lawnwood Medical
+Tradition MED52,463.1125,FM,CTCSS,146.2,3,No,No,Yes,2.0,No,No,None,Off,EMS MED 52 Cleveland Clinic Tradition
+PSL Medical 62,463.1375,FM,CTCSS,136.5,3,No,No,Yes,2.0,No,No,None,Off,EMS MED 62 PSL Medical
+CW Direct,853.150,FM,CTCSS,131.8,6,No,No,Yes,2.0,No,No,None,Off,Countywide direct (simplex)
+CW Common Rptr,859.4625,FM,CTCSS,131.8,6,No,No,Yes,2.0,No,No,None,Off,Countywide common repeater
+PSL Roads,853.150,FM,CTCSS,156.7,6,No,No,Yes,2.0,No,No,None,Off,"Roads, traffic control (simplex)"
+SLC Red Cross,461.525,FM,CTCSS,146.2,6,No,No,Yes,2.0,No,No,None,Off,American Red Cross disaster relief
+IRSC 1 Security,453.400,Auto,P25 NAC,293,4,No,No,Yes,2.0,No,No,None,Off,Indian River State College campus safety (digital P25)
+IRSC 2,453.525,FM,CTCSS,82.5,4,No,No,Yes,2.0,No,No,None,Off,Indian River State College (Fort Pierce)
+IRSC 3,453.400,FM,CTCSS,82.5,4,No,No,Yes,2.0,No,No,None,Off,Indian River State College (Fort Pierce)
+Allapattah K-8,451.300,NFM,CTCSS,192.8,4,No,No,Yes,2.0,No,No,None,Off,Allapattah Flats K-8
+Dale Cassens,462.0875,NFM,CTCSS,192.8,4,No,No,Yes,2.0,No,No,None,Off,Dale Cassens Education Complex
+Dan McCarty MS,463.6375,FM,CTCSS,192.8,4,No,No,Yes,2.0,No,No,None,Off,Dan McCarty Middle School
+FtPierce Central,464.9375,FM,CTCSS,136.5,4,No,No,Yes,2.0,No,No,None,Off,Fort Pierce Central High School
+FtPierce Westwd,463.2375,FM,DCS,411,4,No,No,Yes,2.0,No,No,None,Off,Fort Pierce Westwood High School
+Lincoln Park 1,461.100,FM,DCS,023,4,No,No,Yes,2.0,No,No,None,Off,Lincoln Park Academy
+Lincoln Park 2,464.2125,NFM,CTCSS,173.8,4,No,No,Yes,2.0,No,No,None,Off,Lincoln Park Academy
+Manatee ES,154.505,FM,CTCSS,192.8,4,No,No,Yes,2.0,No,No,None,Off,Manatee Elementary School
+Northport MS,463.700,FM,CTCSS,94.8,4,No,No,Yes,2.0,No,No,None,Off,Northport Middle School
+Oak Hammock K-8,463.275,NFM,CTCSS,186.2,4,No,No,Yes,2.0,No,No,None,Off,Oak Hammock K-8 School
+Samuel Gaines,152.435,FM,CTCSS,192.8,4,No,No,Yes,2.0,No,No,None,Off,Samuel S. Gaines Academy
+SL West Cent HS,463.600,FM,CTCSS,82.5,4,No,No,Yes,2.0,No,No,None,Off,St. Lucie West Centennial High School
+Tradition Lab,451.325,FM,DCS,311,4,No,No,Yes,2.0,No,No,None,Off,Tradition Lab School
+Treasure Cst HS,451.875,NFM,DCS,503,4,No,No,Yes,2.0,No,No,None,Off,Treasure Coast High School
+West Gate K-8,152.270,FM,CTCSS,192.8,4,No,No,Yes,2.0,No,No,None,Off,West Gate K-8 School
+FPR Tower/CTAF,128.200,AM,None,,5,No,No,Yes,2.0,No,No,None,Off,St. Lucie County Intl Airport tower and CTAF
+FPR Ground,119.550,AM,None,,5,No,No,Yes,2.0,No,No,None,Off,St. Lucie County Intl Airport ground
+FPR ATIS,134.825,AM,None,,5,No,No,Yes,2.0,No,No,None,Off,Airport weather recording (ATIS)
+PBI App/Dep,132.800,AM,None,,5,No,No,Yes,2.0,No,No,None,Off,Palm Beach approach/departure

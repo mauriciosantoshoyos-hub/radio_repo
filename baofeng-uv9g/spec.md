@@ -151,7 +151,7 @@ Every Read and every Write saves a Backup in `$XDG_DATA_HOME/uv9g-programmer/bac
 
 `start.scm` (a Guile script, run as `./start.scm [--demo] [IMAGE]`) does everything in one step:
 
-1. **Find the Checkout:** the packet_wrangler checkout it sits in; otherwise `$PACKET_WRANGLER_DIR`, else `~/src/packet_wrangler`.
+1. **Find the Checkout:** the radio_repo checkout it sits in; otherwise `$RADIO_REPO_DIR`, else `~/src/radio_repo`.
 2. **Clone or pull:** clone the repo there if it's missing; otherwise `git pull --ff-only origin main`. A failed pull (offline, local commits) is reported and the copy already there is used. Uses `guix shell git` when git isn't installed.
 3. **Build:** `guix build -f baofeng-uv9g/guix.scm`. Guix reuses the last build when nothing changed.
 4. **Start:** run the built `uv9g-programmer`, passing on the arguments.
@@ -273,7 +273,7 @@ Not tested: a real UV-9G and cable; a real Guix build or `guix shell` (no Guix h
 - **GPL-3.0-or-later** for this folder.
 - **Learn and GMRS Rules are tabs in the main window** (they follow the font size and theme with no extra code), not a separate window.
 - **Transmitting outside GMRS is now a Check warning** (it was a note), because a GMRS license doesn't allow it.
-- **start.scm defaults to `~/src/packet_wrangler`** when it isn't inside a checkout, and falls back to running from the sources when the Guix build fails.
+- **start.scm defaults to `~/src/radio_repo`** when it isn't inside a checkout, and falls back to running from the sources when the Guix build fails.
 
 ## 12. Open questions
 
@@ -293,7 +293,7 @@ None right now. Unverified facts (need a real radio): the exact Settings meaning
 - **Channel Table:** the list of the 128 slots.
 - **Channel Template:** ready-made GMRS, repeater and NOAA channels.
 - **Checks:** advice about channels; never blocks a Write.
-- **Checkout:** the local git copy of packet_wrangler that start.scm updates and builds.
+- **Checkout:** the local git copy of radio_repo that start.scm updates and builds.
 - **Clone Mode:** the radio's programming mode, entered with the Magic.
 - **Clone Protocol:** the byte-level conversation over the cable.
 - **Demo Radio / Demo Mode:** the built-in Fake Radio in the port list.

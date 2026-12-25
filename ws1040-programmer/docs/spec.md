@@ -153,7 +153,7 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 ### 5.15 Start script
 
 - `start.scm` (a Guile script, runnable as `./start.scm` or `guile start.scm`) does everything in one step:
-  1. Finds the packet_wrangler checkout: `$PACKET_WRANGLER_DIR`, else the checkout the script sits in, else `~/src/packet_wrangler`.
+  1. Finds the radio_repo checkout: `$RADIO_REPO_DIR`, else the checkout the script sits in, else `~/src/radio_repo`.
   2. Clones the repo when it is missing; otherwise pulls the latest `main` with `--ff-only`. A failed pull (offline, local edits) prints a line and goes on with the files already there. A failed clone stops with a reason.
   3. Builds with `guix build -f ws1040-programmer/guix.scm` (Guix rebuilds only when the code changed). A failed build stops; the build's own messages say why.
   4. Starts the built program, passing its arguments on (so `./start.scm my.img` opens that file).
@@ -238,12 +238,12 @@ None right now.
 
 - **"dialogs"** in the request was read as "download": the app downloads (reads) and uploads (writes).
 - **PySide6** rather than Tkinter, for a polished look; the Tkinter font and theme rules were applied anyway.
-- **Folder:** `ws1040-programmer/` in packet_wrangler, so the load balancer work keeps the repo root.
+- **Folder:** `ws1040-programmer/` in radio_repo, beside the other radio apps (moved from packet_wrangler on 2026-12-25).
 - **No serial library:** termios directly, so the only dependency is PySide6.
 - **Hit Counts are ignored** when verifying a write.
 - **Cellular frequencies are refused** when typed (the scanner cannot receive them).
 - **New Image defaults** use the WS1040 model's welcome text and signal bars.
-- **Start script checkout:** `~/src/packet_wrangler` when the script runs outside a checkout and `$PACKET_WRANGLER_DIR` is not set.
+- **Start script checkout:** `~/src/radio_repo` when the script runs outside a checkout and `$RADIO_REPO_DIR` is not set.
 - **Theme colors:** teal accent; the screen is green-backlit in Light and amber in Dark.
 
 ## Glossary

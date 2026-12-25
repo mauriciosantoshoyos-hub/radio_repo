@@ -14,7 +14,11 @@ Not yet tried on a real scanner. Every write saves a backup first, in `~/.local/
 ./ws1040-programmer/start.scm            # or: guile start.scm, from anywhere
 ```
 
-It pulls the latest main (or clones packet_wrangler into `~/src/packet_wrangler`, or `$PACKET_WRANGLER_DIR`), builds the app with Guix and starts it. Pass a memory file to open it: `./start.scm my-scanner.img`.
+It pulls the latest main (or clones radio_repo into `~/src/radio_repo`, or `$RADIO_REPO_DIR`), builds the app with Guix and starts it. Pass a memory file to open it: `./start.scm my-scanner.img`.
+
+## St. Lucie County channel lists
+
+Ready-to-import CSV files for Port St. Lucie and St. Lucie County, and how to import them: [channel-lists/st-lucie/](channel-lists/st-lucie/).
 
 ## Run (Guix, by hand)
 

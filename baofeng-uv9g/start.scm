@@ -7,8 +7,8 @@
 ;;;   ./start.scm FILE.img   start and open an image
 ;;;
 ;;; Steps:
-;;;  1. Find the packet_wrangler checkout: the one this file sits in, or
-;;;     $PACKET_WRANGLER_DIR, or ~/src/packet_wrangler (cloned if missing).
+;;;  1. Find the radio_repo checkout: the one this file sits in, or
+;;;     $RADIO_REPO_DIR, or ~/src/radio_repo (cloned if missing).
 ;;;  2. Pull the latest main (fast-forward only; local changes are never touched).
 ;;;  3. Build the package from baofeng-uv9g/guix.scm (Guix reuses the last
 ;;;     build when nothing changed, so later starts are quick).
@@ -21,7 +21,7 @@
              (ice-9 rdelim)
              (srfi srfi-1))
 
-(define repo-url "https://github.com/mauriciosantoshoyos-hub/packet_wrangler.git")
+(define repo-url "https://github.com/mauriciosantoshoyos-hub/radio_repo.git")
 (define app-folder "baofeng-uv9g")
 
 (define (say . parts)
@@ -58,8 +58,8 @@
   (let ((parent (dirname (script-dir))))
     (if (file-exists? (string-append parent "/.git"))
         parent
-        (or (getenv "PACKET_WRANGLER_DIR")
-            (string-append (getenv "HOME") "/src/packet_wrangler")))))
+        (or (getenv "RADIO_REPO_DIR")
+            (string-append (getenv "HOME") "/src/radio_repo")))))
 
 (define (ensure-checkout dir)
   "Clone the repo into DIR if it isn't there; otherwise pull the latest main."

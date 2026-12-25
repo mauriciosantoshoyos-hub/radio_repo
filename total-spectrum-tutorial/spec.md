@@ -130,13 +130,13 @@ The go-app core: username or email plus password, admin-invited users, a
 password reset by email, an admin Users page. Runs in rootless podman from
 the Containerfile; `/healthz` answers the four AppManager keys.
 `appmanager.json` follows the AppManager contract. AppManager expects it at
-the repository root, so deploying this app from inside `packet_wrangler`
+the repository root, so deploying this app from inside `radio_repo`
 needs AppManager to support an app folder, or the folder moved to its own
 repository.
 
 ## Start script
 
-`start.scm` (Guile) finds or clones the packet_wrangler checkout, pulls the
+`start.scm` (Guile) finds or clones the radio_repo checkout, pulls the
 latest `main` (a failed pull is not fatal), and execs
 `guix shell -m manifest.scm -- ./run-local.sh` in this folder.
 `run-local.sh` reinstalls web packages when the lock file changed, builds

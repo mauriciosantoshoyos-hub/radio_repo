@@ -5,8 +5,8 @@
 ;;;
 ;;; Run it from anywhere:   ./start.scm     or     guile start.scm
 ;;;
-;;; 1. Finds the packet_wrangler checkout: $PACKET_WRANGLER_DIR, else the
-;;;    checkout this script sits in, else ~/src/packet_wrangler.
+;;; 1. Finds the radio_repo checkout: $RADIO_REPO_DIR, else the
+;;;    checkout this script sits in, else ~/src/radio_repo.
 ;;; 2. Clones it when missing, or pulls the latest main when present.
 ;;; 3. Runs total-spectrum-tutorial/run-local.sh inside
 ;;;    `guix shell -m manifest.scm` (Go, gcc, Node, git, rtl-sdr), which
@@ -17,7 +17,7 @@
 
 (use-modules (srfi srfi-1))
 
-(define repo-url "https://github.com/mauriciosantoshoyos-hub/packet_wrangler.git")
+(define repo-url "https://github.com/mauriciosantoshoyos-hub/radio_repo.git")
 (define app-dir "total-spectrum-tutorial")
 
 (define (say . parts)
@@ -44,7 +44,7 @@
       '("guix" "shell" "git" "--" "git")))
 
 (define (inside-checkout)
-  "Return the repo root when this script sits in a packet_wrangler checkout, else #f."
+  "Return the repo root when this script sits in a radio_repo checkout, else #f."
   (let* ((script (canonicalize-path (car (command-line))))
          (root (dirname (dirname script))))
     (and (file-exists? (string-append root "/.git"))
@@ -52,10 +52,10 @@
          root)))
 
 (define (checkout-dir)
-  "Return where the packet_wrangler checkout lives or should go."
-  (or (getenv "PACKET_WRANGLER_DIR")
+  "Return where the radio_repo checkout lives or should go."
+  (or (getenv "RADIO_REPO_DIR")
       (inside-checkout)
-      (string-append (getenv "HOME") "/src/packet_wrangler")))
+      (string-append (getenv "HOME") "/src/radio_repo")))
 
 (define (update! dir)
   "Clone the repo into DIR, or pull the latest main into it.
@@ -67,7 +67,7 @@ A failed pull (offline, or local edits) is not fatal: the current files are used
           (unless (apply run (append git (list "-C" dir "pull" "--ff-only" "origin" "main")))
             (say "Could not pull (offline, or local changes); using the files already there.")))
         (begin
-          (say "Downloading packet_wrangler into " dir)
+          (say "Downloading radio_repo into " dir)
           (run "mkdir" "-p" (dirname dir))
           (unless (apply run (append git (list "clone" repo-url dir)))
             (die "Could not download " repo-url ". Check the network and your GitHub access."))))))

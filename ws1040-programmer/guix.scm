@@ -26,7 +26,7 @@
    (list #:test-flags #~(list "--ignore=tests/test_window.py")))
   (propagated-inputs (list python-pyside-6))
   (native-inputs (list python-setuptools python-wheel python-pytest python-hypothesis))
-  (home-page "https://github.com/mauriciosantoshoyos-hub/packet_wrangler")
+  (home-page "https://github.com/mauriciosantoshoyos-hub/radio_repo")
   (synopsis "Programmer for the Whistler WS1040 scanner")
   (description "Reads, edits and writes the memory of a Whistler WS1040 handheld
 scanner (and its PSR-500 family siblings) over the USB programming cable.")
