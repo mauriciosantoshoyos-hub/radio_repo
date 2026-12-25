@@ -42,7 +42,7 @@ from ws1040.core.objects import used_slots
 from ws1040.core.result import Err
 from ws1040.shell import transfer
 from ws1040.shell.serialport import Port, list_ports
-from ws1040.ui import device, learnpage, pages, theme
+from ws1040.ui import device, learnpage, pages, panel, theme
 
 NAV = (
     ("◉  Overview", "overview"),
@@ -54,7 +54,8 @@ NAV = (
     ("☁  Weather", "weather"),
     ("⊘  Lockouts", "lockouts"),
     ("⋯  Advanced", "advanced"),
-    ("▣  Remote", "remote"),
+    ("▣  Remote keypad", "remote"),
+    ("◎  Live panel", "panel"),
     ("▤  V-Scanner", "vscanner"),
     ("✎  Learn", "learn"),
 )
@@ -118,6 +119,9 @@ class MainWindow(QMainWindow):
         self.remote = device.RemotePage(self.port, palette.lcd, palette.lcd_text)
         self.vscanner = device.VScannerPage(self.port, lambda: self.history.present, self.run_job)
         self.vscanner.load_image.connect(lambda img: self._adopt(img, None, FileFormat.IMAGE, "folder"))
+        self.panel = panel.LivePanelPage(self.port, lambda: self.history.present)
+        self.panel.started.connect(self.remote.stop)
+        self.remote.started.connect(self.panel.stop)
         self.learn = learnpage.LearnPage(settings, palette)
         self.learn.open_page.connect(self.go_to)
         self.overview.learn.connect(lambda: self.open_lesson("welcome"))
@@ -134,6 +138,7 @@ class MainWindow(QMainWindow):
             pages.LockoutsPage(),
             pages.AdvancedPage(),
             self.remote,
+            self.panel,
             self.vscanner,
             self.learn,
         ]
@@ -572,6 +577,8 @@ class MainWindow(QMainWindow):
             return
         if self.remote.running():
             self.remote.stop()
+        if self.panel.running():
+            self.panel.stop()
         path = self.port()
         if not path:
             QMessageBox.information(self, title, "Pick the scanner's port in the toolbar first.")
@@ -735,6 +742,7 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         self.remote.stop()
+        self.panel.stop()
         self.settings.setValue("geometry", self.saveGeometry())
         self.log.info("Stopped", extra={"ev": "app.stop", "reason": "window closed"})
         event.accept()

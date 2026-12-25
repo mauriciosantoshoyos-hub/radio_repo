@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from ws1040.core import remote, vscanner, wire
+from ws1040.core import panel, remote, vscanner, wire
 from ws1040.core.files import stamped_name
 from ws1040.core.image import checksum_ok, validate_image
 from ws1040.core.objects import real_differences
@@ -257,6 +257,19 @@ def press(port: Port, key: str) -> None:
         key: A name from remote.KEYS.
     """
     port.write(remote.key_command(remote.KEYS[key]))
+
+
+def press_sequence(port: Port, keys: tuple[str, ...], sleep: Sleep) -> None:
+    """Press several keys in order, with the gaps the scanner needs.
+
+    Args:
+        port: The open port.
+        keys: Names from remote.KEYS, such as ("FUNC", "WX").
+        sleep: Pauses between keys (time.sleep in the app).
+    """
+    for key in keys:
+        press(port, key)
+        sleep(panel.gap_after(key))
 
 
 # ---- V-Scanner folders --------------------------------------------------------------

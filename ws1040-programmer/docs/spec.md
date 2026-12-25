@@ -1,4 +1,4 @@
-# WS1040 Programmer: Spec v1.2
+# WS1040 Programmer: Spec v1.3
 
 ## 1. Goal
 
@@ -123,11 +123,12 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 - **Lockouts:** add by MHz, remove selected; kept sorted, at most 250.
 - **Advanced:** every timer and threshold from the map, with the default in each tooltip.
 
-### 5.11 Remote Control page
+### 5.11 Remote keypad page (one-to-one)
 
 - **Connect** opens the Port and polls Status and Screen about 10 times a second. It shows the 4 × 16 screen with F, T, G, A, S icons and signal bars, the mode, frequency, signal, battery or external power, and the LED's color.
 - The keypad sends Send Key (`02 4B <code> 03 sum`) with at least 200 ms between keys. Keys act like the scanner's own, so some change its programming.
 - After 10 polls with no answer it says the scanner stopped answering. Reading, writing or V-Scanner work disconnects it first.
+- Kept as an exact copy of the scanner on purpose: it is where the guide's step-by-step lessons are practiced. Connecting it disconnects the Live Panel, and the other way round (one port, one user).
 
 ### 5.12 CSV
 
@@ -163,10 +164,19 @@ One program, `ws1040-programmer`, written in Python with PySide6.
 - Opens on the Overview with a New memory (nothing written anywhere). The port picker shows what it finds, or `/dev/ttyUSB0`.
 - The Overview shows a "New to scanners?" card with **Open the guide** and **Not now**. Either choice hides it for good (`learn_offered`); the guide stays one click away on the Learn page and in Help.
 
+### 5.18 Live Panel (no menu digging)
+
+- A second live page for a connected scanner. It polls Status and Screen like the Remote keypad and shows: frequency (large), the name of the programmed Channel on that frequency (from the memory open in the app), mode, a signal meter (raw reading scaled 180-420 to 0-100%, a guess documented in code), receiving / digital / tone matched, battery or external power, the LED's color and the screen's text in one line.
+- One-click Actions, each a short sequence of the scanner's own keys (`ws1040/core/panel.py`), sent 200 ms apart and 300 ms after FUNC: Scan, Hold/resume (PSE), Manual, Back to last hit (FUNC TUNE), Scan Favorites, Weather, Skywarn (FUNC WX), Search, Spectrum Sweeper (FUNC SCAN), Lock out temporary (L/OUT) and permanent (FUNC L/OUT), Make priority, Add to Favorites (FUNC FAV), Attenuator, Priority checking (FUNC PRI), Global attenuator (FUNC ATT), Backlight, Key lock (FUNC Light).
+- Scan list switches 1-20 (digit, 0 for 10, FUNC + last digit for 11-20); they work while scanning.
+- Go to a frequency: typed or double-clicked from the open memory's Channels; sends TUNE, the digits with the decimal point, ENT. It uses the mode Tune last used. Frequencies are checked like any stored one (step, range, cellular).
+- Shown as not possible over the cable: volume and squelch (knobs), jumping straight to a Talkgroup (no command for it), changing a search range or any setting (edit, then Write), holding a key.
+- The remote protocol has only Status, Screen, Send Key and Tune (Tune is not used: its mode byte is unpublished), so every Action is key emulation; none has been tried on a real scanner.
+
 ### 5.17 Learn (built-in guide)
 
 - A **Learn** page, Help → "Learn: guide and tutorials" (F1), "Tour of the scanner's buttons" and "Key quick reference".
-- 42 Lessons in 7 groups: Start here, Radio basics, Your WS1040 (hardware), On the scanner step by step, Using this app, Practice (6 exercises), Reference (laws and references, key card, glossary). Plain words, written for someone new to radio.
+- 43 Lessons in 7 groups: Start here, Radio basics, Your WS1040 (hardware), On the scanner step by step, Using this app, Practice (7 exercises, one comparing the Remote keypad with the Live Panel), Reference (laws and references, key card, glossary). Plain words, written for someone new to radio.
 - Lessons link to app pages (`app:<page>`) and to each other (`lesson:<key>`). Web links open in the browser.
 - **Hardware drawing:** a simplified front view of the WS1040 drawn from a data table (`ws1040/learn/hardware.py`). Clicking a knob, key or jack explains it, with its FUNC job. Positions are approximate and say so; names and functions come from the WS1040 manual. Where the manual is silent (the backlight key's printed label, how to turn off) the text says so.
 - **Progress:** Mark as done puts a check by the lesson; remembered in `learn_done`. The last lesson open is remembered in `learn_current`.
@@ -204,6 +214,7 @@ Timestamps are local time, `YYYY-MM-DDTHHMMSS`; a clash in the same second adds 
 - **Objects:** new Channel bytes and slot, deleted slot reused and zeroed, Motorola 10-slot chain from the top, EDACS 4-slot chain, LCN straddling two slots, Talkgroup record and System delete, Duplicate zeroes hits, type change across families both ways, Searches and Sweepers, Scan List bits, Talkgroup ID formats round trip, Wildcard, squelch codes, Checks, Hit Counts left out of verify, Channel and Talkgroup CSV.
 - **Start script:** run by hand with stand-ins for `guix` and the app: inside a checkout (pull, build, start with an argument) and from elsewhere (fresh clone, build, start). Not yet run with real Guix.
 - **Transfers:** Read, silent scanner, Safe Write backs up then verifies, never writes without a Backup, reports a mismatch, refuses a bad Checksum, Remote Control status/screen/keys, V-Scanner list/store/read/erase without touching main memory.
+- **Live Panel:** every Action uses real key codes and never ends on FUNC; documented shortcuts (Skywarn, permanent lockout, sweeper); scan list keys 1, 10, 13, 20 and out of range; tune keys for whole and fractional MHz and a blocked frequency; key sequence reaches the simulated scanner with the right gaps; channel lookup by frequency; signal scaling; window test lists channels and keeps buttons off until connected.
 - **Learn:** laws lesson names each law and links only official sites; lesson keys unique; every link goes to a real page or lesson; pages match the navigation; required topics present; at least 5 exercises; every drawn key is a real remote key; parts inside the drawing and not overlapping; clicking a part's center finds it; the key card lists every part; progress round trip; window test opens a lesson, follows a link, marks done.
 - **History and logs:** undo/redo/dirty, cleanup plan by age, count and folder size, JSON line format.
 
@@ -248,14 +259,17 @@ None right now.
 - **History:** the undo and redo list of Images.
 - **Image:** the 65,408-byte memory, as read from the scanner.
 - **Job:** one piece of scanner work on a worker thread.
+- **Action:** one Live Panel button: a named key sequence.
 - **Lesson:** one page of the built-in guide.
+- **Live Panel:** the one-click control page for a connected scanner.
+- **Remote keypad:** the one-to-one copy of the scanner's screen and keys.
 - **LCN:** a trunking System's channel number with its frequency (32 per System).
 - **Lockout (Search Lockout):** a frequency that Searches skip (up to 250).
 - **Object:** anything programmed in the Object area: Channel, System, Talkgroup, Search, Sweeper.
 - **Object Table:** the LE16 per slot at `0x0980` giving kind, head bit and next slot.
 - **Port:** the serial device the cable shows up as.
 - **Read:** downloading the Image from the scanner.
-- **Remote Control:** the live screen and keypad over the cable.
+- **Remote Control:** talking to a connected scanner live: the Remote keypad and the Live Panel.
 - **Safe Write:** Backup, Write, read back and compare.
 - **Scan List:** one of 20 lists, plus Favorites (21) and Skywarn (22), that Objects belong to.
 - **Search:** a Limit Search or Service Search object (kind 3, 2 slots).

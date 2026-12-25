@@ -69,3 +69,13 @@ def test_learn_page_links_and_progress(window: MainWindow) -> None:
     window.learn._toggle_done()
     assert "tour" in str(window.settings.value("learn_done"))
     assert window.settings.value("learn_offered") in (True, "true")
+
+
+def test_live_panel_lists_channels(window: MainWindow) -> None:
+    made = o.new_channel(window.history.present, "Tower", 205_120)
+    assert not isinstance(made, Err)
+    window.apply_edit(made[0])
+    window.go_to("panel")
+    assert window.panel.channels.count() == 1
+    assert not window.panel.running()
+    assert all(not b.isEnabled() for b in window.panel.buttons)

@@ -19,3 +19,8 @@
 ## 2026-12-25: v1.2, laws and references
 
 - Added the Laws and references lesson at M's ask (voice call). Official sources only; GMRS answered from the statute's text (amateur licenses only).
+
+## 2026-12-25: v1.3, Live Panel
+
+- Added 5.18 Live Panel at M's ask (voice call): a second live interface with everything one click away; the Remote keypad stays as a one-to-one copy for practice.
+- Decided: Actions are key sequences (the only remote command that changes anything); Tune command not used; panel and keypad share the port, so starting one stops the other.

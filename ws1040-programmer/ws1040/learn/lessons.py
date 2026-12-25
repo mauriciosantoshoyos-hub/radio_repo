@@ -14,7 +14,7 @@ from ws1040.learn.hardware import ICONS, PARTS, Shape
 
 PAGES = frozenset(
     {"overview", "channels", "trunking", "searches", "lists", "settings", "weather",
-     "lockouts", "advanced", "remote", "vscanner", "learn"}
+     "lockouts", "advanced", "remote", "panel", "vscanner", "learn"}
 )
 
 
@@ -473,8 +473,9 @@ the Car-Comm LTR system. Their README explains the rest.</p>
         "Scanner menu, <b>Open backups folder</b>: backups are named by date and time.",
         "File, Open the backup you want, then Write to scanner.",
     )),
-    Lesson("remote", APP, "Remote control and V-Scanner pages", bullets(
-        go("remote", "Remote") + ": press Connect to see the scanner's screen live and press its keys from the computer. Handy for learning the menus.",
+    Lesson("remote", APP, "Remote keypad, Live panel and V-Scanner", bullets(
+        go("remote", "Remote keypad") + ": press Connect to see the scanner's screen live and press its keys from the computer, one to one. Use it to practice the steps in this guide: what you press there is what you would press on the scanner.",
+        go("panel", "Live panel") + ": the no-digging version. One click to scan, hold, lock out, switch a scan list, start weather or a search, or tune a frequency, with the frequency, channel name and signal shown live. Volume and squelch are knobs, so they stay on the scanner.",
         go("vscanner", "V-Scanner") + ": list the 21 folders, open one in the editor, save one to a file, store what you are editing, or erase one.",
     ) + tip("Disconnect the remote before reading or writing; the app does it for you if you forget.")),
     Lesson("ex_first", PRACTICE, "Exercise 1: your first channel", steps(
@@ -508,6 +509,13 @@ the Car-Comm LTR system. Their README explains the rest.</p>
         "Add a Wildcard talkgroup to the system (Talkgroups tab, + Wildcard), in list 7.",
         "Write to the scanner and scan with only list 7 on.",
         "Watch for the <b>T</b> icon: the scanner is reading the control channel. PSIC is an interop system, so it can be quiet for long stretches.",
+    )),
+    Lesson("ex_live", PRACTICE, "Exercise 7: keypad versus Live panel", steps(
+        "Connect the " + go("remote", "Remote keypad") + ". Press " + k("FUNC") + " then " + k("WX") + " and watch the F icon, then Skywarn, on the copied screen.",
+        "Press " + k("SCAN") + " to go back to scanning, then Disconnect.",
+        "Open the " + go("panel", "Live panel") + " and Connect. Press <b>Skywarn</b>: the same two keys, in one click.",
+        "Press <b>Scan</b>, then scan list button <b>4</b> twice: list 4 goes off and on again.",
+        "Type 128.200 in Go to a frequency and press Listen: the scanner tunes the airport tower.",
     )),
     Lesson("ex_vs", PRACTICE, "Exercise 6: save and restore with V-Scanner", steps(
         "On the scanner: " + k("FUNC") + " " + k("PGM") + ", Stor, pick folder 01, Stor. Your whole setup is saved.",

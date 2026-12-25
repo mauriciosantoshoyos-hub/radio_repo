@@ -88,7 +88,7 @@ class RemoteWorker(QThread):
         """
         super().__init__()
         self._path = path
-        self._keys: queue.Queue[str] = queue.Queue()
+        self._keys: queue.Queue[tuple[str, ...]] = queue.Queue()
         self._running = True
 
     def press(self, key: str) -> None:
@@ -97,7 +97,15 @@ class RemoteWorker(QThread):
         Args:
             key: A name from remote.KEYS.
         """
-        self._keys.put(key)
+        self._keys.put((key,))
+
+    def sequence(self, keys: tuple[str, ...]) -> None:
+        """Queue several key presses, sent in order with the right gaps.
+
+        Args:
+            keys: Names from remote.KEYS.
+        """
+        self._keys.put(keys)
 
     def stop(self) -> None:
         """Ask the loop to end."""
@@ -113,8 +121,7 @@ class RemoteWorker(QThread):
         try:
             while self._running:
                 while not self._keys.empty():
-                    transfer.press(port, self._keys.get())
-                    time.sleep(0.2)  # the scanner needs 200 ms between keys
+                    transfer.press_sequence(port, self._keys.get(), time.sleep)
                 status, screen = transfer.poll(port)
                 misses = 0 if status or screen else misses + 1
                 if misses == 10:
@@ -162,6 +169,8 @@ KEY_LABELS = {"UP": "▲", "DOWN": "▼", "LEFT": "◀", "RIGHT": "▶", "LIGHT"
 class RemotePage(Page):
     """See the scanner's screen and press its keys over the cable."""
 
+    started = Signal()
+
     def __init__(self, port: Callable[[], str], lcd: str, ink: str) -> None:
         """Build the screen, readouts and keypad.
 
@@ -172,7 +181,8 @@ class RemotePage(Page):
         """
         super().__init__(
             "Remote control",
-            "Live view of the scanner's screen. Keys you press here act exactly like its own keys.",
+            "A one-to-one copy of the scanner's screen and keypad, for practice and the guide. "
+            "For one-click controls, use the Live panel.",
         )
         self._port = port
         self.worker: RemoteWorker | None = None
@@ -242,6 +252,7 @@ class RemotePage(Page):
         if not path:
             self.mode.setText("Pick the scanner's port in the toolbar first.")
             return
+        self.started.emit()
         self.worker = RemoteWorker(path)
         self.worker.polled.connect(self._show, Qt.ConnectionType.QueuedConnection)
         self.worker.failed.connect(self._failed, Qt.ConnectionType.QueuedConnection)
