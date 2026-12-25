@@ -213,19 +213,25 @@ void draw_hover(ImDrawList* dl, const Geometry& g, const Mapper& map, std::span<
     const Bookmark* b = bookmark_near(m.bookmarks, f, map.hz_per_px() * 6.0);
     std::snprintf(buf, sizeof buf, "%s   %.1f dBFS%s%s", format_mhz(static_cast<Hz>(std::llround(f))).c_str(), level,
                   b ? "   " : "", b ? b->name.c_str() : "");
-    const ImVec2 ts = ImGui::CalcTextSize(buf);
+    const char* hint = ImGui::GetIO().KeyShift ? "Shift held: tunes exactly here" : "Click to tune to the Step, hold Shift for exact";
+    const ImVec2 t1 = ImGui::CalcTextSize(buf);
+    const float hs = ImGui::GetFontSize() * 0.8f;
+    const ImVec2 t2 = ImGui::GetFont()->CalcTextSizeA(hs, 1e9f, 0.0f, hint);
+    const ImVec2 ts(std::max(t1.x, t2.x), t1.y + t2.y + 2.0f);
     float bx = mx + 12;
     if (bx + ts.x + 12 > g.right) bx = mx - ts.x - 22;
     const float by = std::clamp(my - ts.y - 14, g.spec_top + 4, g.wf_bot - ts.y - 10);
     dl->AddRectFilled(ImVec2(bx, by), ImVec2(bx + ts.x + 12, by + ts.y + 8), with_alpha(p.card, 235), 5.0f);
     dl->AddRect(ImVec2(bx, by), ImVec2(bx + ts.x + 12, by + ts.y + 8), p.border, 5.0f);
     dl->AddText(ImVec2(bx + 6, by + 4), p.text, buf);
+    dl->AddText(ImGui::GetFont(), hs, ImVec2(bx + 6, by + 4 + t1.y + 2.0f), p.text_dim, hint);
 }
 
 /// Handle the mouse over the plot: click to tune, drag the VFO or an edge, wheel zoom, right-drag pan.
 void handle_mouse(const Geometry& g, const Mapper& map, const FrameModel& m, Settings& s, UiState& ui) {
     const ImGuiIO& io = ImGui::GetIO();
     const float mx = io.MousePos.x;
+    const bool snap = !io.KeyShift;  // Shift places the VFO exactly, off the Step grid
     const auto [lo, hi] = passband_edges(s.mode, s.bandwidth_hz);
     const auto vfo = static_cast<double>(s.vfo_hz);
     const float x0 = map.hz_to_x(vfo + lo), x1 = map.hz_to_x(vfo + hi);
@@ -251,7 +257,7 @@ void handle_mouse(const Geometry& g, const Mapper& map, const FrameModel& m, Set
         } else if (mx > x0 && mx < x1) {
             ui.drag = 1;
         } else {
-            const Hz f = snap_to_step(static_cast<Hz>(std::llround(map.x_to_hz(mx))), s.step_hz);
+            const Hz f = place_on_step(static_cast<Hz>(std::llround(map.x_to_hz(mx))), s.step_hz, snap);
             s = tune(s, f);
             ui.drag = 1;
             ui.drag_start_vfo = s.vfo_hz;
@@ -267,7 +273,7 @@ void handle_mouse(const Geometry& g, const Mapper& map, const FrameModel& m, Set
     switch (ui.drag) {
         case 1:
             if (std::fabs(mx - ui.drag_start_x) > 1.0f) {
-                s = tune(s, snap_to_step(ui.drag_start_vfo + static_cast<Hz>(std::llround(dhz)), s.step_hz));
+                s = tune(s, place_on_step(ui.drag_start_vfo + static_cast<Hz>(std::llround(dhz)), s.step_hz, snap));
             }
             break;
         case 2:

@@ -159,8 +159,9 @@ void draw_freq_slider(Settings& s, const Palette& p) {
     ImGui::SetCursorScreenPos(ImVec2(g.left - 6.0f, g.track_top - 4.0f));
     ImGui::InvisibleButton("##track", ImVec2(g.right - g.left + 12.0f, g.tick_top + fs - g.track_top + 4.0f));
     const float mx = ImGui::GetIO().MousePos.x;
+    const bool snap = !ImGui::GetIO().KeyShift;  // Shift tunes exactly, off the Step grid
     if (ImGui::IsItemActive()) {
-        const Settings next = tune_anywhere(s, slider_frequency(pos_of(g, mx)));
+        const Settings next = tune_anywhere(s, slider_frequency(pos_of(g, mx)), snap);
         if (next.vfo_hz != s.vfo_hz || next.direct_sampling != s.direct_sampling) s = next;
     }
     if (ImGui::IsItemHovered()) {
@@ -170,7 +171,7 @@ void draw_freq_slider(Settings& s, const Palette& p) {
         if (!ImGui::IsItemActive()) {
             const Hz f = slider_frequency(pos_of(g, mx));
             const std::optional<Band> b = band_at(f);
-            ImGui::SetTooltip("%s%s%s\nDrag to tune, wheel for one Step", format_mhz(f).c_str(), b ? "  " : "",
+            ImGui::SetTooltip("%s%s%s\nDrag to tune (hold Shift for exact, no Step), wheel for one Step", format_mhz(f).c_str(), b ? "  " : "",
                               b ? std::string(b->name).c_str() : "");
         }
     }

@@ -75,6 +75,18 @@ void add_slider_tests(Suite& s) {
         CHECK(c, back.direct_sampling == DirectSampling::Off);
         CHECK(c, back.vfo_hz == 146'520'000);
     }});
+    s.push_back({"tuning: Shift skips the Step, otherwise it snaps", [](Ctx& c) {
+        CHECK(c, place_on_step(146'523'417, 5'000, true) == 146'525'000);
+        CHECK(c, place_on_step(146'523'417, 5'000, false) == 146'523'417);
+        Settings st;
+        st.step_hz = 200'000;
+        CHECK(c, tune_anywhere(st, 95'020'017, false).vfo_hz == 95'020'017);
+        CHECK(c, tune_anywhere(st, 95'020'017, true).vfo_hz == 95'100'000);
+        st.step_hz = 10'000;
+        const Settings am = tune_anywhere(st, 1'001'234, false);
+        CHECK(c, am.vfo_hz == 1'001'234);
+        CHECK(c, am.direct_sampling == DirectSampling::Q);  // still switched on without snapping
+    }});
     s.push_back({"slider: FM snaps onto US channels", [](Ctx& c) {
         Settings st;
         st.step_hz = 200'000;

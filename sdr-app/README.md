@@ -14,7 +14,7 @@ Not yet tried with a real Dongle or built on Guix; everything was checked with t
 
 Recordings go to `exports/` in this folder (ignored by git) when started with `start.scm`.
 
-To get around, use the **Bands** buttons (AM Radio and FM Radio are there too), or drag the frequency slider along the bottom of the window. The slider covers everything the Dongle can hear, with the Bands marked in color; click a Band's name on it to jump there. AM Radio uses the Dongle's direct sampling mode, which not every Dongle has (the RTL-SDR Blog V3 does); if AM Radio stays silent, that's the likely reason.
+To get around, use the **Bands** buttons (AM Radio and FM Radio are there too), or drag the frequency slider along the bottom of the window. The slider covers everything the Dongle can hear, with the Bands marked in color; click a Band's name on it to jump there. Clicking or dragging on the spectrum, the waterfall or the slider tunes to the nearest **Step** (shown under the Mode buttons); hold **Shift** while you click or drag to put the marker exactly where the mouse is, for a signal that sits between channels. AM Radio uses the Dongle's direct sampling mode, which not every Dongle has (the RTL-SDR Blog V3 does); if AM Radio stays silent, that's the likely reason.
 
 Sound goes to your desktop's default output. To use another one (headphones, a USB audio interface), pick it in the dropdown under **Volume**; Aerial remembers it.
 

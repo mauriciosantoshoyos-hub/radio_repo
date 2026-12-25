@@ -99,4 +99,11 @@ Tuning retune(Tuning current, Hz vfo, Hz sample_rate, DirectSampling ds);
 /// @param step the Step in hertz; zero or less returns hz unchanged.
 Hz snap_to_step(Hz hz, Hz step);
 
+/// Return where a click or drag tunes: snapped to the Step, or the exact frequency when snapping
+/// is off (the user holds Shift to place the VFO on a signal between channels).
+/// @param hz the frequency under the mouse.
+/// @param step the Step in hertz.
+/// @param snap false keeps hz as it is (to the nearest hertz, which it already is).
+Hz place_on_step(Hz hz, Hz step, bool snap);
+
 }  // namespace aerial

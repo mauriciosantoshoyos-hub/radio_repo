@@ -138,6 +138,8 @@ Tuning retune(Tuning current, Hz vfo, Hz sample_rate, DirectSampling ds) {
     return Tuning{clamp_to_range(v, ds), v};
 }
 
+Hz place_on_step(Hz hz, Hz step, bool snap) { return snap ? snap_to_step(hz, step) : hz; }
+
 Hz snap_to_step(Hz hz, Hz step) {
     if (step <= 0) return hz;
     const Hz half = step / 2;

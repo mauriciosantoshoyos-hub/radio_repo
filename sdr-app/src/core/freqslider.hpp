@@ -40,7 +40,8 @@ std::vector<Hz> slider_ticks();
 /// frequency when it falls inside a Band.
 /// @param settings current settings.
 /// @param hz the wanted VFO Frequency.
-Settings tune_anywhere(Settings settings, Hz hz);
+/// @param snap false skips the Step (the user holds Shift) and tunes to hz exactly.
+Settings tune_anywhere(Settings settings, Hz hz, bool snap = true);
 
 /// Return a copy set up for a Band: its Mode, Bandwidth, Step and default frequency, with
 /// Direct Sampling switched to suit it (the same as pressing its button in the Bands card).

@@ -41,10 +41,11 @@ std::vector<Hz> slider_ticks() {
     return out;
 }
 
-Settings tune_anywhere(Settings settings, Hz hz) {
+Settings tune_anywhere(Settings settings, Hz hz, bool snap) {
     const std::optional<Band> band = band_at(hz);
     const Hz anchor = band ? band->default_hz : 0;
-    const Hz f = std::clamp(snap_on_grid(hz, settings.step_hz, anchor), kSliderLowHz, kSliderHighHz);
+    const Hz placed = snap ? snap_on_grid(hz, settings.step_hz, anchor) : hz;
+    const Hz f = std::clamp(placed, kSliderLowHz, kSliderHighHz);
     if (f < kTunerMinHz && settings.direct_sampling == DirectSampling::Off) {
         settings = with_direct_sampling(std::move(settings), DirectSampling::Q);
     } else if (f > kDirectMaxHz && settings.direct_sampling != DirectSampling::Off) {
