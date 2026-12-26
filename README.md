@@ -1,5 +1,7 @@
 # radio_repo
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mauriciosarr)
+
 Radio apps and notes.
 
 - [ws1040-programmer/](ws1040-programmer/): read, edit and write a Whistler WS1040 scanner's programming. Includes St. Lucie County channel lists.
