@@ -14,7 +14,7 @@ A Linux desktop app that reads the whole programming of a Whistler WS1040 handhe
 - **Scanner:** Whistler WS1040. The same memory layout is used by the WS1065, GRE PSR-500/600 and RadioShack PRO-106/197/651/652, so the app works with them too; nothing here is model-specific except the factory default welcome text and signal bars.
 - **Cable:** the WS1040 USB programming cable, or any 3.3 V USB serial adapter wired as a crossover to a 3.5 mm stereo plug (tip = scanner TX, ring = scanner RX, sleeve = ground).
 - **Out of scope:** the RadioReference database download, firmware updates, the scanner's Clone mode (radio to radio), Windows and macOS builds, and the Tune command (its mode byte values are not published).
-- **License:** the app's code has no license file yet (the repo owner chooses). PySide6/Qt are LGPL and are used as separate shared libraries.
+- **License:** GPL-3.0-or-later. PySide6/Qt are LGPL and are used as separate shared libraries.
 - **Not verified on hardware:** this app was built and tested against the documented formats and a simulated scanner. It has not been tried on a real WS1040.
 
 ### Sources

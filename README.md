@@ -10,3 +10,7 @@ Radio apps and notes.
 Each folder has a `start.scm` that pulls this repo, builds with Guix and starts the app, for example `./ws1040-programmer/start.scm`. The default checkout is `~/src/radio_repo` (or `$RADIO_REPO_DIR`).
 
 These apps moved here from packet_wrangler on 2026-12-25 with their git history.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE). It covers every folder. Bundled third-party code keeps its own license; see the `LICENSE.md` in [baofeng-uv9g](baofeng-uv9g/LICENSE.md) and [sdr-app](sdr-app/LICENSE.md).

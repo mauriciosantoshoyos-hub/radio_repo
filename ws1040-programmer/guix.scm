@@ -30,5 +30,4 @@
   (synopsis "Programmer for the Whistler WS1040 scanner")
   (description "Reads, edits and writes the memory of a Whistler WS1040 handheld
 scanner (and its PSR-500 family siblings) over the USB programming cable.")
-  ;; No license chosen yet by the repository owner; change when one is.
-  (license license:expat))
+  (license license:gpl3+))
